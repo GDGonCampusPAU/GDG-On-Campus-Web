@@ -33,7 +33,7 @@
   background: var(--yellow-pastel);
 }
 
-/* Below the sticky CTA (40) and navbar (50), above neighbouring cards. */
+/* Below the sticky CTA (40) and navbar, above neighbouring cards. */
 .sponsor.is-flying {
   z-index: 10;
   animation: sponsor-fly 2.4s ease-in-out;
