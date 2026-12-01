@@ -52,17 +52,17 @@ describe('SponsorGrid', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(3)
   })
 
-  it('Gizli Sponsor\'a tıklayınca kanatlanıp uçar, kendi animasyonu bitince iner; diğer sponsorlar etkilenmez', async () => {
+  it('Gizli Destekçimiz\'e tıklayınca kanatlanıp uçar, kendi animasyonu bitince iner; diğer sponsorlar etkilenmez', async () => {
     const user = userEvent.setup()
     const { container } = render(
       <SponsorGrid
         sponsors={[
           { name: 'Ana', tier: 'main', logo: null, url: null },
-          { name: 'Gizli Sponsor', tier: 'support', logo: null, url: null },
+          { name: 'Gizli Destekçimiz', tier: 'support', logo: null, url: null },
         ]}
       />,
     )
-    const hidden = screen.getByText('Gizli Sponsor').closest('.sponsor')
+    const hidden = screen.getByText('Gizli Destekçimiz').closest('.sponsor')
     const wings = () => container.querySelectorAll('.sponsor__wing')
     // jsdom has no AnimationEvent, so React listens for the webkit-prefixed name and ignores fireEvent.animationEnd
     const animationEnd = (el) => fireEvent(el, new Event('webkitAnimationEnd', { bubbles: true }))
@@ -71,7 +71,7 @@ describe('SponsorGrid', () => {
     expect(container.querySelector('.is-flying')).toBeNull()
     expect(wings()).toHaveLength(0)
 
-    await user.click(screen.getByText('Gizli Sponsor'))
+    await user.click(screen.getByText('Gizli Destekçimiz'))
     expect(hidden).toHaveClass('is-flying')
     expect(wings()).toHaveLength(2)
 
