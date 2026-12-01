@@ -2,7 +2,7 @@ import { useState } from 'react'
 import './SponsorGrid.css'
 
 // Easter egg: the unrevealed sponsor sprouts wings on click; stops once it is rename
-const WINGED_SPONSOR = 'Gizli Sponsor'
+const WINGED_SPONSOR = 'Gizli Destekçimiz'
 
 function SponsorItem({ sponsor }) {
   const [flying, setFlying] = useState(false)
