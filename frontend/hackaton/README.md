@@ -1,6 +1,6 @@
 # Hackathon etkinlik sitesi
 
-Eski `web/` uygulaması bu dizine taşındı. Node 24, React 19 ve Vite kullanır. Kökten `npm run dev:hackaton` veya bu dizinde `npm run dev` ile http://localhost:5173 adresinde çalışır. Panel http://localhost:5174, API http://localhost:5000 adresindedir.
+Eski `web/` uygulaması bu dizine taşındı. Node 24, React 19 ve Vite kullanır. Kökten `npm run dev:hackaton` veya bu dizinde `npm run dev` ile http://localhost:5173/hackathon/ adresinde çalışır. Panel http://localhost:5174, API http://localhost:5000 adresindedir.
 
 Windows PowerShell'de `npm.ps1` engeline (`PSSecurityException`) takılmamak için komutları `npm.cmd` / `npx.cmd` ile çalıştırın (örn. `npm.cmd test`); ayrıntı: [KURULUM.md](../../docs/KURULUM.md).
 

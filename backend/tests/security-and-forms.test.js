@@ -53,7 +53,7 @@ test('CORS permits both frontends, supports preflight and rejects other origins'
 test('legacy published cover images stay public without exposing unrelated uploads', async () => {
   await fs.writeFile(path.join(process.env.UPLOAD_DIR, 'legacy-cover.png'), Buffer.from('legacy image'));
   await fs.writeFile(path.join(process.env.UPLOAD_DIR, 'private-resume.pdf'), Buffer.from('private document'));
-  await Content.create({ title: 'Legacy content', description: 'Published image', type: 'EVENT', coverImageUrl: 'http://localhost:5000/uploads/legacy-cover.png' });
+  await Content.create({ title: 'Legacy content', body: 'Published image', type: 'POST', status: 'PUBLISHED', coverImageUrl: '/uploads/legacy-cover.png' });
   assert.equal((await request(app).get('/uploads/legacy-cover.png')).status, 200);
   assert.equal((await request(app).get('/uploads/private-resume.pdf')).status, 401);
 });

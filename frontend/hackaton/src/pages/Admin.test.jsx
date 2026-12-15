@@ -117,6 +117,12 @@ describe('Admin paneli', () => {
     expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex')
   })
 
+  it('Jüri puanlama ve Siteyi gör bağlantıları /hackathon/ tabanında açılır', async () => {
+    await openEditor()
+    expect(screen.getByRole('link', { name: 'Jüri puanlama' })).toHaveAttribute('href', '/hackathon/admin/juri')
+    expect(screen.getByRole('link', { name: 'Siteyi gör' })).toHaveAttribute('href', '/hackathon/')
+  })
+
   it('bölüm düğmeleri tek panel gösterir, varsayılan Genel', async () => {
     const user = await openEditor()
     const group = within(screen.getByRole('group', { name: 'Bölümler' }))

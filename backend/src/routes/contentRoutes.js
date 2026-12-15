@@ -7,9 +7,12 @@ const { uploadCoverImage } = require('../middleware/uploadMiddleware');
 
 // Public endpoints
 router.get('/public', contentController.getPublicContent);
+router.get('/public/:slug', contentController.getPublicContentBySlug);
 router.get('/featured', contentController.getFeaturedContent);
 
 // Protected endpoints (Requires ORGANIZER or ADMIN)
+router.get('/admin', authMiddleware, requireRoles('ORGANIZER', 'ADMIN'), contentController.getAdminContent);
+
 router.post(
   '/',
   authMiddleware,

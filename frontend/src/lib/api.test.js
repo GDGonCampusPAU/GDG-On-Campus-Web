@@ -4,6 +4,8 @@ import {
   downloadHackathonApplicationsCsv,
   downloadPrivateFile,
   getHackathonApplications,
+  saveContent,
+  uploadEventPhoto,
   getUsers,
   updateApplicationStatus,
   updateUserRole,
@@ -164,5 +166,29 @@ describe('panel API client', () => {
       }),
     )
   })
-})
 
+  test('multipart helpers send FormData without a JSON Content-Type', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ success: true, data: [] }))
+    const cover = new File(['x'], 'kapak.png', { type: 'image/png' })
+
+    await saveContent({ fields: { title: 'Başlık', summary: '', isFeatured: false }, coverFile: cover }, 'jwt-1')
+    let [url, init] = fetchMock.mock.calls.at(-1)
+    expect(url).toMatch(/\/api\/v1\/content$/)
+    expect(init.method).toBe('POST')
+    expect(init.headers).toEqual({ Authorization: 'Bearer jwt-1' })
+    expect([...init.body.entries()].map(([key, value]) => [key, typeof value === 'string' ? value : value.name])).toEqual([
+      ['title', 'Başlık'], ['summary', ''], ['isFeatured', 'false'], ['coverImage', 'kapak.png'],
+    ])
+
+    await saveContent({ id: 'c1', fields: { title: 'Yeni' } }, 'jwt-1')
+    ;[url, init] = fetchMock.mock.calls.at(-1)
+    expect(url).toMatch(/\/api\/v1\/content\/c1$/)
+    expect(init.method).toBe('PUT')
+
+    await uploadEventPhoto('e1', cover, 'jwt-1')
+    ;[url, init] = fetchMock.mock.calls.at(-1)
+    expect(url).toMatch(/\/api\/v1\/events\/e1\/gallery$/)
+    expect(init.body.get('photos').name).toBe('kapak.png')
+    expect(init.headers).toEqual({ Authorization: 'Bearer jwt-1' })
+  })
+})

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { assetUrl } from '../lib/assetUrl.js'
 import './SponsorGrid.css'
 
 // Easter egg: the unrevealed sponsor sprouts wings on click; stops once it is rename
@@ -15,7 +16,7 @@ function SponsorItem({ sponsor }) {
     <>
       <div className="sponsor__media">
         {sponsor.logo ? (
-          <img src={sponsor.logo} alt={sponsor.name} loading="lazy" decoding="async" />
+          <img src={assetUrl(sponsor.logo)} alt={sponsor.name} loading="lazy" decoding="async" />
         ) : (
           <span className="sponsor__placeholder" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -27,8 +28,8 @@ function SponsorItem({ sponsor }) {
       <span className="sponsor__name">{sponsor.name}</span>
       {flying && (
         <>
-          <img className="sponsor__wing sponsor__wing--left" src="/wing-left.webp" alt="" />
-          <img className="sponsor__wing sponsor__wing--right" src="/wing-right.webp" alt="" />
+          <img className="sponsor__wing sponsor__wing--left" src={`${import.meta.env.BASE_URL}wing-left.webp`} alt="" />
+          <img className="sponsor__wing sponsor__wing--right" src={`${import.meta.env.BASE_URL}wing-right.webp`} alt="" />
         </>
       )}
     </>

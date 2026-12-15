@@ -5,7 +5,7 @@ React/Vite arayüzleri ve Node.js/Express/MongoDB API projesi. Node 24 kullanıl
 | Dizin | Uygulama | Yerel adres |
 | --- | --- | --- |
 | `frontend/` | Core Team yönetim paneli | http://localhost:5174 |
-| `frontend/hackaton/` | Hackathon etkinlik sitesi (eski `web/`) | http://localhost:5173 |
+| `frontend/hackaton/` | Hackathon etkinlik sitesi (eski `web/`) | http://localhost:5173/hackathon/ |
 | `backend/` | API | http://localhost:5000 |
 
 Yerel geliştirmede Docker ile tüm projeyi başlatmak için `backend/.env` ayarlarını hazırlayıp kökte `docker compose up -d --build --wait` çalıştırın. MongoDB, API ve iki ön yüz birlikte başlar; bilgisayarınızda Node/npm kurulumu gerekmez. Uygulama adresleri yukarıdaki tablodadır. Kaynak değişiklikleri container'lara yansır; paket bağımlılığı değişirse yeniden build gerekir.

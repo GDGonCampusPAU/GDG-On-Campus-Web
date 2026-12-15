@@ -73,24 +73,38 @@ const validateLoginInput = (data) => {
  */
 const validateContentInput = (data, isUpdate = false) => {
   const errors = [];
-  const { title, description, type } = data || {};
+  const { title, body, summary, type, status, isFeatured, coverImageUrl } = data || {};
+
+  for (const [key, val] of Object.entries({ title, body, summary, type, status, coverImageUrl })) {
+    if (val !== undefined && val !== null && typeof val !== 'string') {
+      errors.push(`${key} alanı metin (string) türünde olmalıdır.`);
+    }
+  }
+  if (errors.length > 0) return errors;
 
   if (!isUpdate || title !== undefined) {
-    if (!title || typeof title !== 'string' || title.trim().length === 0) {
-      errors.push('İçerik başlığı zorunludur.');
-    }
+    if (!title?.trim()) errors.push('İçerik başlığı zorunludur.');
+    else if (title.trim().length > 200) errors.push('Başlık en fazla 200 karakter olabilir.');
   }
 
-  if (!isUpdate || description !== undefined) {
-    if (!description || typeof description !== 'string' || description.trim().length === 0) {
-      errors.push('İçerik açıklaması zorunludur.');
-    }
+  if ((!isUpdate || body !== undefined) && !body?.trim()) {
+    errors.push('İçerik metni zorunludur.');
   }
 
-  if (!isUpdate || type !== undefined) {
-    if (!type || !['EVENT', 'ANNOUNCEMENT'].includes(type)) {
-      errors.push('İçerik türü yalnızca EVENT veya ANNOUNCEMENT olabilir.');
-    }
+  if (summary && summary.trim().length > 300) {
+    errors.push('Özet en fazla 300 karakter olabilir.');
+  }
+
+  if ((!isUpdate || type !== undefined) && !['POST', 'ANNOUNCEMENT'].includes(type)) {
+    errors.push('İçerik türü yalnızca POST veya ANNOUNCEMENT olabilir.');
+  }
+
+  if (status !== undefined && !['DRAFT', 'PUBLISHED'].includes(status)) {
+    errors.push('İçerik durumu yalnızca DRAFT veya PUBLISHED olabilir.');
+  }
+
+  if (isFeatured !== undefined && ![true, false, 'true', 'false'].includes(isFeatured)) {
+    errors.push('isFeatured alanı true veya false olmalıdır.');
   }
 
   return errors;

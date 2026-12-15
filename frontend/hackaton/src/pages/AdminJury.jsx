@@ -234,7 +234,7 @@ function Dashboard({ session, onExpire, onExit }) {
   const addLink = ({ juror, token }) =>
     setLinks((current) => [
       ...current.filter((link) => link.id !== juror.id),
-      { id: juror.id, name: juror.name, url: `${window.location.origin}/juri/${token}` },
+      { id: juror.id, name: juror.name, url: `${window.location.origin}${import.meta.env.BASE_URL}juri/${token}` },
     ])
 
   return (
@@ -254,7 +254,7 @@ function Dashboard({ session, onExpire, onExit }) {
               )}
             </>
           )}
-          <Button variant="ghost" href="/admin">İçerik paneli</Button>
+          <Button variant="ghost" href={`${import.meta.env.BASE_URL}admin`}>İçerik paneli</Button>
           <Button variant="ghost" onClick={exit}>Çıkış</Button>
         </div>
         {dirty && (

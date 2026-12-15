@@ -62,32 +62,32 @@ beforeEach(async () => {
 });
 
 test('Content CRUD, public image upload/filtering/featured sorting and signature cleanup work', async () => {
-  assert.equal((await request(app).post('/api/v1/content').send({ title: 'No Auth', description: 'Desc here ok', type: 'EVENT' })).status, 401);
-  assert.equal((await request(app).post('/api/v1/content').set('Authorization', `Bearer ${memberToken}`).send({ title: 'Member Try', description: 'Desc here ok', type: 'EVENT' })).status, 403);
+  assert.equal((await request(app).post('/api/v1/content').send({ title: 'No Auth', body: 'Desc here ok', type: 'POST' })).status, 401);
+  assert.equal((await request(app).post('/api/v1/content').set('Authorization', `Bearer ${memberToken}`).send({ title: 'Member Try', body: 'Desc here ok', type: 'POST' })).status, 403);
 
   const badSig = await request(app).post('/api/v1/content').set('Authorization', `Bearer ${organizerToken}`)
-    .field('title', 'Sahte PNG').field('description', 'Açıklama yeterince uzun').field('type', 'EVENT')
+    .field('title', 'Sahte PNG').field('body', 'Açıklama yeterince uzun').field('type', 'POST')
     .attach('coverImage', Buffer.from('not-a-png'), 'fake.png');
   assert.equal(badSig.status, 400);
   assert.equal((await fs.readdir(path.join(process.env.UPLOAD_DIR, 'public'))).length, 0);
 
   const badExt = await request(app).post('/api/v1/content').set('Authorization', `Bearer ${organizerToken}`)
-    .field('title', 'SVG Reddi').field('description', 'Açıklama yeterince uzun').field('type', 'EVENT')
+    .field('title', 'SVG Reddi').field('body', 'Açıklama yeterince uzun').field('type', 'POST')
     .attach('coverImage', Buffer.from('<svg></svg>'), 'xss.svg');
   assert.equal(badExt.status, 400);
 
-  const createdEvent = await request(app).post('/api/v1/content').set('Authorization', `Bearer ${organizerToken}`)
-    .field('title', 'PAU [AI] Summit').field('description', 'Yapay zeka zirvesi açıklaması').field('type', 'EVENT')
-    .field('isFeatured', 'true').field('eventDate', '2026-12-20T10:00:00Z')
+  const createdPost = await request(app).post('/api/v1/content').set('Authorization', `Bearer ${organizerToken}`)
+    .field('title', 'PAU [AI] Summit').field('body', 'Yapay zeka zirvesi açıklaması').field('type', 'POST')
+    .field('status', 'PUBLISHED').field('isFeatured', 'true')
     .attach('coverImage', validPng, 'cover.png');
-  assert.equal(createdEvent.status, 201, JSON.stringify(createdEvent.body));
-  const coverPath = new URL(createdEvent.body.data.coverImageUrl).pathname;
+  assert.equal(createdPost.status, 201, JSON.stringify(createdPost.body));
+  const coverPath = createdPost.body.data.coverImageUrl;
   assert.match(coverPath, /^\/uploads\/public\/.+\.png$/);
   assert.equal((await request(app).get(coverPath)).status, 200);
 
   const createdAnn = await request(app).post('/api/v1/content').set('Authorization', `Bearer ${adminToken}`).send({
-    title: 'Erken Duyuru', description: 'Yeterince uzun duyuru metni', type: 'ANNOUNCEMENT',
-    isFeatured: true, eventDate: '2026-12-01T10:00:00Z'
+    title: 'Erken Duyuru', body: 'Yeterince uzun duyuru metni', type: 'ANNOUNCEMENT',
+    status: 'PUBLISHED', isFeatured: true
   });
   assert.equal(createdAnn.status, 201);
 
@@ -96,12 +96,12 @@ test('Content CRUD, public image upload/filtering/featured sorting and signature
   assert.equal(featured.body.data.length, 1);
   assert.equal(featured.body.data[0].title, 'Erken Duyuru');
 
-  const literalSearchRes = await request(app).get('/api/v1/content/public?type=event&search=%5BAI%5D');
+  const literalSearchRes = await request(app).get('/api/v1/content/public?type=post&search=%5BAI%5D');
   assert.equal(literalSearchRes.status, 200);
   assert.equal(literalSearchRes.body.data.length, 1);
   assert.equal(literalSearchRes.body.data[0].title, 'PAU [AI] Summit');
 
-  const updated = await request(app).put(`/api/v1/content/${createdEvent.body.data._id}`)
+  const updated = await request(app).put(`/api/v1/content/${createdPost.body.data._id}`)
     .set('Authorization', `Bearer ${organizerToken}`).send({ title: 'PAU AI Summit v2' });
   assert.equal(updated.status, 200);
   assert.equal(updated.body.data.title, 'PAU AI Summit v2');

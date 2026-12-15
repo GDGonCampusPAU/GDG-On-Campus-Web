@@ -20,39 +20,40 @@ const seedDatabase = async () => {
     const contentCount = await Content.countDocuments();
     if (contentCount === 0) {
       console.log('[Seed] Seeding initial sample GDG On Campus contents...');
+      const publishedAt = new Date();
       await Content.create([
         {
           title: 'GDG On Campus Pamukkale: Tanışma Toplantısı & Info Session',
-          description:
+          slug: 'gdg-on-campus-pamukkale-tanisma-toplantisi-info-session',
+          body:
             'Yeni akademik yıla enerjik bir başlangıç yapıyoruz! Google Developer Groups On Campus Pamukkale University topluluğumuzun yeni dönem hedefleri, etkinlikleri ve ekipleriyle tanışmak için herkesi bekliyoruz.',
-          coverImageUrl: null,
-          bevyLink: 'https://gdg.community.dev/events/details/developer-student-clubs-pamukkale-university-presents-info-session/',
           isFeatured: true,
-          type: 'EVENT',
-          eventDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+          type: 'POST',
+          status: 'PUBLISHED',
+          publishedAt
         },
         {
           title: 'Google Cloud & AI Bootcamp 2026 Başvuruları Açıldı!',
-          description:
+          slug: 'google-cloud-ai-bootcamp-2026-basvurulari-acildi',
+          body:
             'Yapay zeka ve bulut teknolojilerine adım atmak isteyen öğrenciler için hazırladığımız yoğunlaştırılmış eğitim programı başlıyor. Sınırlı kontenjan için hemen başvurun.',
-          coverImageUrl: null,
-          bevyLink: null,
           isFeatured: true,
           type: 'ANNOUNCEMENT',
-          eventDate: null
+          status: 'PUBLISHED',
+          publishedAt
         },
         {
           title: 'Pamukkale Hackathon 2026 Duyurusu',
-          description:
+          slug: 'pamukkale-hackathon-2026-duyurusu',
+          body:
             'Üniversitemizin en büyük öğrenci hackathonu için geri sayım başladı! Takımını kur, projenle başvur ve büyük ödüller için yarış.',
-          coverImageUrl: null,
-          bevyLink: null,
           isFeatured: false,
           type: 'ANNOUNCEMENT',
-          eventDate: null
+          status: 'PUBLISHED',
+          publishedAt
         }
       ]);
-      console.log('[Seed] Sample events and announcements created successfully.');
+      console.log('[Seed] Sample posts and announcements created successfully.');
     }
 
     // 3. Ensure Hackathon EventPage and dynamic registration form (hackathon-katilim)

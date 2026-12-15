@@ -19,7 +19,7 @@ export function useMaintenanceWatch({ interval = MAINTENANCE_POLL_MS, onMaintena
       if (busy || document.visibilityState !== 'visible') return
       busy = true
       try {
-        const response = await fetch('/', { method: 'HEAD', cache: 'no-store' })
+        const response = await fetch(import.meta.env.BASE_URL, { method: 'HEAD', cache: 'no-store' })
         // Yalnız 503 bakım demektir; deploy sırasındaki kısa 502 ya da ağ hatası yok sayılır.
         if (response.status === 503) onMaintenance()
       } catch {

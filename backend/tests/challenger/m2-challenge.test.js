@@ -79,25 +79,12 @@ test('[CHALLENGE-URL-1] Reject javascript:, data:, vbscript:, file: URLs in POST
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         title: 'Malicious URL Test',
-        description: 'Test description sufficiently long',
-        type: 'EVENT',
+        body: 'Test description sufficiently long',
+        type: 'POST',
         coverImageUrl: badUrl
       });
     assert.equal(resCover.status, 400, `Expected 400 for malicious coverImageUrl: ${badUrl}, got ${resCover.status}`);
     assert.match(resCover.body.message, /geçersiz/i);
-
-    // Challenge bevyLink
-    const resBevy = await request(app)
-      .post('/api/v1/content')
-      .set('Authorization', `Bearer ${adminToken}`)
-      .send({
-        title: 'Malicious Bevy Test',
-        description: 'Test description sufficiently long',
-        type: 'EVENT',
-        bevyLink: badUrl
-      });
-    assert.equal(resBevy.status, 400, `Expected 400 for malicious bevyLink: ${badUrl}, got ${resBevy.status}`);
-    assert.match(resBevy.body.message, /geçersiz/i);
   }
 });
 
@@ -115,29 +102,18 @@ test('[CHALLENGE-URL-2] Reject directory traversal in /uploads/public/... paths 
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         title: 'Traversal Test',
-        description: 'Test description sufficiently long',
-        type: 'EVENT',
+        body: 'Test description sufficiently long',
+        type: 'POST',
         coverImageUrl: badPath
       });
     assert.equal(resPost.status, 400, `Expected 400 for traversal path ${badPath}, got ${resPost.status}`);
-
-    const resPostBevy = await request(app)
-      .post('/api/v1/content')
-      .set('Authorization', `Bearer ${adminToken}`)
-      .send({
-        title: 'Traversal Bevy Test',
-        description: 'Test description sufficiently long',
-        type: 'EVENT',
-        bevyLink: badPath
-      });
-    assert.equal(resPostBevy.status, 400, `Expected 400 for traversal bevy ${badPath}, got ${resPostBevy.status}`);
   }
 
   // Create valid content first
   const valid = await Content.create({
     title: 'Valid Initial Content',
-    description: 'Initial valid description',
-    type: 'EVENT'
+    body: 'Initial valid description',
+    type: 'POST'
   });
 
   for (const badPath of traversalPaths) {
@@ -148,14 +124,6 @@ test('[CHALLENGE-URL-2] Reject directory traversal in /uploads/public/... paths 
         coverImageUrl: badPath
       });
     assert.equal(resPut.status, 400, `Expected 400 for traversal PUT ${badPath}, got ${resPut.status}`);
-
-    const resPutBevy = await request(app)
-      .put(`/api/v1/content/${valid._id}`)
-      .set('Authorization', `Bearer ${adminToken}`)
-      .send({
-        bevyLink: badPath
-      });
-    assert.equal(resPutBevy.status, 400, `Expected 400 for traversal PUT bevy ${badPath}, got ${resPutBevy.status}`);
   }
 });
 
@@ -173,9 +141,8 @@ test('[CHALLENGE-URL-3] Accept legitimate HTTP, HTTPS, and clean /uploads/public
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         title: 'Valid Content ' + Math.random().toString(36).slice(2, 7),
-        description: 'A valid description for legitimate URL verification',
-        type: 'EVENT',
-        bevyLink: goodUrl,
+        body: 'A valid description for legitimate URL verification',
+        type: 'POST',
         coverImageUrl: goodUrl
       });
     assert.equal(resPost.status, 201, `Expected 201 for valid URL ${goodUrl}, got ${resPost.status}: ${JSON.stringify(resPost.body)}`);
@@ -196,15 +163,15 @@ test('[CHALLENGE-TYPE-1] contentController rejects non-string types with 400 (ne
     0
   ];
 
-  const stringFields = ['title', 'description', 'bevyLink', 'type', 'category', 'slug', 'coverImageUrl'];
+  const stringFields = ['title', 'body', 'summary', 'type', 'status', 'coverImageUrl'];
 
   for (const field of stringFields) {
     for (const val of badTypes) {
       // In POST
       const body = {
         title: 'Base Title',
-        description: 'Base Description for testing',
-        type: 'EVENT'
+        body: 'Base Description for testing',
+        type: 'POST'
       };
       body[field] = val;
 
@@ -222,8 +189,8 @@ test('[CHALLENGE-TYPE-1] contentController rejects non-string types with 400 (ne
   // Create valid content to test PUT
   const item = await Content.create({
     title: 'Item for PUT Testing',
-    description: 'Initial valid item description',
-    type: 'EVENT'
+    body: 'Initial valid item description',
+    type: 'POST'
   });
 
   for (const field of stringFields) {
@@ -437,8 +404,8 @@ test('[CHALLENGE-CLEANUP-1] Local images unlinked on replace/delete, external UR
     .post('/api/v1/content')
     .set('Authorization', `Bearer ${adminToken}`)
     .field('title', 'Cleanup Test Content')
-    .field('description', 'Long enough description for test')
-    .field('type', 'EVENT')
+    .field('body', 'Long enough description for test')
+    .field('type', 'POST')
     .attach('coverImage', validPng, 'initial.png');
   assert.equal(res1.status, 201);
   const contentId = res1.body.data._id;

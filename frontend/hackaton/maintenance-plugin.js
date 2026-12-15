@@ -26,7 +26,8 @@ export default function maintenance(options = {}) {
         if (!active) return next()
         const path = (req.url || '/').split('?')[0]
         // The page's own fonts, and Vite's HMR client so already-open tabs still get the reload.
-        if (path.startsWith('/fonts/') || path.startsWith('/@vite/')) return next()
+        const base = server.config.base
+        if (path.startsWith(`${base}fonts/`) || path.startsWith(`${base}@vite/`)) return next()
         res.statusCode = 503
         res.setHeader('Content-Type', 'text/html; charset=utf-8')
         res.setHeader('Cache-Control', 'no-store')

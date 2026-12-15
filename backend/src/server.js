@@ -35,6 +35,7 @@ const startServer = async () => {
       console.log('====================================================');
       // Maintenance was left on (e.g. after a reboot): bring the standalone page back.
       if (require('./services/maintenanceService').ensureServer()) console.log(' [Bakım] Bakım modu açık; bağımsız bakım sunucusu başlatıldı.');
+      require('./services/bevySyncService').startScheduler();
     });
 
     // Graceful Shutdown on termination signals

@@ -25,6 +25,11 @@ describe('SponsorGrid', () => {
     expect(screen.getByText('Logolu')).toBeInTheDocument()
   })
 
+  it('etkinlik verisindeki /images/ logo yolunu site tabanına taşır', () => {
+    render(<SponsorGrid sponsors={[{ name: 'Yerel', tier: 'main', logo: '/images/asistone-logo.jpg', url: null }]} />)
+    expect(screen.getByRole('img', { name: 'Yerel' })).toHaveAttribute('src', '/hackathon/images/asistone-logo.jpg')
+  })
+
   it('ana sponsoru destek sponsorlarının önüne alır', () => {
     render(
       <SponsorGrid
@@ -74,6 +79,8 @@ describe('SponsorGrid', () => {
     await user.click(screen.getByText('Sürpriz Destekçimiz'))
     expect(hidden).toHaveClass('is-flying')
     expect(wings()).toHaveLength(2)
+    // site /hackathon/ tabanında yayınlanır: kanat görselleri de tabandan yüklenir
+    expect([...wings()].map((wing) => wing.getAttribute('src'))).toEqual(['/hackathon/wing-left.webp', '/hackathon/wing-right.webp'])
 
     animationEnd(wings()[0])
     expect(hidden).toHaveClass('is-flying')

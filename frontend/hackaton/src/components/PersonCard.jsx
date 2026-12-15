@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { assetUrl } from '../lib/assetUrl.js'
 import './PersonCard.css'
 
 export function initials(name) {
@@ -68,7 +69,7 @@ export function PersonModal({ person, tone = 'blue', onClose }) {
           <div className="person__avatar person-modal__avatar">
             {person.photo ? (
               <img
-                src={person.photo}
+                src={assetUrl(person.photo)}
                 alt={person.title ? `${person.name}, ${person.title}` : person.name}
                 decoding="async"
               />
@@ -139,7 +140,7 @@ export default function PersonCard({ person, tone = 'blue', onSelect }) {
         <div className="person__avatar">
           {person.photo ? (
             <img
-              src={person.photo}
+              src={assetUrl(person.photo)}
               alt={person.title ? `${person.name}, ${person.title}` : person.name}
               loading="lazy"
               decoding="async"

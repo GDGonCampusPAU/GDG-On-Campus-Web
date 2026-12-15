@@ -11,6 +11,11 @@ describe('PersonCard', () => {
     expect(screen.queryByText('AY')).not.toBeInTheDocument()
   })
 
+  it('etkinlik verisindeki /images/ fotoğraf yolunu site tabanına taşır', () => {
+    const { container } = render(<PersonCard person={{ name: 'Ayşe Yılmaz', title: 'Unvan', photo: '/images/ayse.jpg' }} />)
+    expect(container.querySelector('img')).toHaveAttribute('src', '/hackathon/images/ayse.jpg')
+  })
+
   it('fotoğraf ekran okuyucuya ad ve unvanla tanıtılır, tembel yüklenir', () => {
     render(<PersonCard person={{ name: 'Ayşe Yılmaz', title: 'Jüri Üyesi', photo: '/ayse.jpg' }} />)
     const img = screen.getByRole('img', { name: 'Ayşe Yılmaz, Jüri Üyesi' })

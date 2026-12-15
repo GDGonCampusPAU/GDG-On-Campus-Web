@@ -2,7 +2,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('node:fs/promises');
 
-const site = 'http://127.0.0.1:4173';
+const site = 'http://127.0.0.1:4173/hackathon';
 const api = 'http://127.0.0.1:5010';
 const PHONE = { width: 360, height: 740 };
 const NO_LINKS = 'Bağlantısız Takım';
@@ -46,7 +46,7 @@ test('jury scoring from setup to locked results', async ({ browser, request }) =
     await admin.getByLabel('Jüri adı', { exact: true }).fill(name);
     await admin.getByRole('button', { name: 'Jüri ekle' }).click();
     const input = admin.getByRole('textbox', { name: `${name} linki` });
-    await expect(input).toHaveValue(/\/juri\/[A-Za-z0-9_-]{32}$/);
+    await expect(input).toHaveValue(/\/hackathon\/juri\/[A-Za-z0-9_-]{32}$/);
     links.push(await input.inputValue());
   }
   await checkLayout(admin, 'admin jurors');

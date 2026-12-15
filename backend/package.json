@@ -8,6 +8,7 @@
     "dev": "nodemon src/server.js",
     "seed": "node src/utils/seed.js",
     "migrate:team-field": "node src/utils/migrateTeamField.js",
+    "migrate:content": "node src/utils/migrateContent.js",
     "test": "node --test --test-concurrency=1 tests/*.test.js tests/challenger/*.test.js",
     "test:roadmap": "node --test --test-concurrency=1 tests/roadmap/*.roadmap.test.js",
     "lint": "eslint .",
@@ -28,7 +29,9 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.11.1",
     "morgan": "^1.12.1",
-    "multer": "^2.4.0"
+    "multer": "^2.4.0",
+    "sanitize-html": "^2.18.2",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "mongodb-memory-server": "^11.3.0",
