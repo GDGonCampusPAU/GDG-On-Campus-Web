@@ -67,7 +67,8 @@ function handle(req, res) {
     release(YIELD_MS)
     return
   }
-  const font = path.startsWith('/fonts/') && path.slice(7)
+  // The site lives under /hackathon/; the maintenance page asks for its fonts there.
+  const font = /^(?:\/hackathon)?\/fonts\/([^/]+)$/.exec(path)?.[1]
   if (font && FONTS.has(font)) {
     res.writeHead(200, { 'Content-Type': 'font/woff2', 'Cache-Control': 'public, max-age=86400' })
     res.end(readFileSync(join(publicDir, 'fonts', font)))

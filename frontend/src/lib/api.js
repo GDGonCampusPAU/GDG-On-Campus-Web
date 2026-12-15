@@ -12,22 +12,23 @@ export class ApiError extends Error {
 }
 
 /**
- * @typedef {{ method?: string, body?: unknown, token?: string }} RequestOptions
+ * @typedef {{ method?: string, body?: unknown, token?: string, timeout?: number }} RequestOptions
  */
 
 /** @param {string} path @param {RequestOptions} [options] */
-async function send(path, { method = 'GET', body, token } = {}) {
+async function send(path, { method = 'GET', body, token, timeout = 15000 } = {}) {
   /** @type {Record<string, string>} */
   const headers = {}
-  if (body) headers['Content-Type'] = 'application/json'
+  const multipart = body instanceof FormData // tarayıcı sınır (boundary) ile Content-Type'ı kendisi koyar
+  if (body && !multipart) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
 
   try {
     return await fetch(`${API_URL}${API_PREFIX}${path}`, {
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(timeout),
       method,
       headers,
-      body: body ? JSON.stringify(body) : undefined,
+      body: multipart ? body : body ? JSON.stringify(body) : undefined,
     })
   } catch {
     throw new ApiError('Sunucuya ulaşılamadı. Backend çalışıyor mu ve internet bağlantın var mı kontrol et.')
@@ -229,4 +230,64 @@ export async function getPermissions(token) {
  * @param {{ teamChanges?: boolean, answerEditing?: boolean, registration?: boolean, closedReason?: string, closedEnding?: string }} changes @param {string} token */
 export async function setPermissions(changes, token) {
   return (await request(await permissionsPath(), { method: 'PUT', body: changes, token })).data
+}
+
+// --- İçerikler: Bevy etkinlikleri, galeri ve yazılar (ORGANIZER / ADMIN) --------------------
+
+/** Gizli ve Bevy'den kalkanlar dahil bütün etkinlikler. @param {string} token */
+export async function getAdminEvents(token) {
+  return (await request('/events/admin', { token })).data
+}
+
+/** Yalnız yerel alanlar: recapBody, links, isFeatured, hidden, descriptionShortOverride. Güncel kaydı döndürür. */
+export async function updateEvent(id, patch, token) {
+  return (await request(`/events/${encodeURIComponent(id)}`, { method: 'PATCH', body: patch, token })).data
+}
+
+// Fotoğraf işleme ve Bevy senkronu 15 sn'den uzun sürebilir; erken kesilirse yanlış hata görünür ve yükleme tekrarlanınca fotoğraf çiftlenir.
+const LONG_TIMEOUT = 120000
+
+/** Tek fotoğraf yükler (nginx istek sınırı yüzünden dosyalar tek tek gönderilir). Güncel galeriyi döndürür. */
+export async function uploadEventPhoto(id, file, token) {
+  const form = new FormData()
+  form.append('photos', file)
+  return (await request(`/events/${encodeURIComponent(id)}/gallery`, { method: 'POST', body: form, token, timeout: LONG_TIMEOUT })).data
+}
+
+/** Güncel galeriyi döndürür. */
+export async function deleteEventPhoto(id, imageId, token) {
+  return (await request(`/events/${encodeURIComponent(id)}/gallery/${encodeURIComponent(imageId)}`, { method: 'DELETE', token })).data
+}
+
+/** { events: { upserted, removed }, team: { upserted, removed } } */
+export async function triggerBevySync(token) {
+  return (await request('/bevy/sync', { method: 'POST', token, timeout: LONG_TIMEOUT })).data
+}
+
+/** { lastSuccessAt, lastAttemptAt, lastError, running } */
+export async function getBevyStatus(token) {
+  return (await request('/bevy/status', { token })).data
+}
+
+/** { data, pagination } döner. @param {{ page?: number, status?: string, type?: string }} options @param {string} token */
+export function getAdminContents({ page = 1, status = '', type = '' } = {}, token) {
+  const params = new URLSearchParams({ page: String(page) })
+  if (status) params.set('status', status)
+  if (type) params.set('type', type)
+  return request(`/content/admin?${params}`, { token })
+}
+
+/**
+ * `id` varsa günceller (PUT), yoksa oluşturur (POST). Kapak dosyası için multipart gerekir.
+ * @param {{ id?: string, fields: Record<string, string | boolean>, coverFile?: File }} input @param {string} token
+ */
+export function saveContent({ id, fields, coverFile }, token) {
+  const form = new FormData()
+  for (const [key, value] of Object.entries(fields)) form.append(key, String(value))
+  if (coverFile) form.append('coverImage', coverFile)
+  return request(id ? `/content/${encodeURIComponent(id)}` : '/content', { method: id ? 'PUT' : 'POST', body: form, token })
+}
+
+export function deleteContent(id, token) {
+  return request(`/content/${encodeURIComponent(id)}`, { method: 'DELETE', token })
 }

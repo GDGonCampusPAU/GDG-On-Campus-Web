@@ -21,7 +21,7 @@ async function start() {
   }
   root.render(
     <React.StrictMode>
-      <BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
         {loadError && (
           <aside
             className="offline-banner"

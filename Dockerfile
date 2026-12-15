@@ -13,6 +13,7 @@ COPY package.json package-lock.json ./
 COPY backend/package.json ./backend/
 COPY frontend/package.json ./frontend/
 COPY frontend/hackaton/package.json ./frontend/hackaton/
+COPY frontend/site/package.json ./frontend/site/
 
 FROM base AS backend
 RUN MONGOMS_DISABLE_POSTINSTALL=1 npm ci --workspace backend --no-audit --no-fund
@@ -41,8 +42,17 @@ COPY shared /app/shared
 EXPOSE 5173
 CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
 
+FROM base AS site
+RUN npm ci --workspace gdg-pau-site --no-audit --no-fund
+WORKDIR /app/frontend/site
+COPY frontend/site/index.html frontend/site/vite.config.js ./
+COPY frontend/site/src ./src
+COPY frontend/site/public ./public
+EXPOSE 5175
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+
 # ------------------------------------------------------------------------------
-# 2. Stage 1: Production Frontend Builder (Builds panel and hackaton)
+# 2. Stage 1: Production Frontend Builder (Builds panel, hackaton and homepage site)
 # ------------------------------------------------------------------------------
 FROM node:24-bookworm-slim AS frontend-builder
 WORKDIR /app
@@ -56,20 +66,23 @@ ARG VITE_API_URL=""
 ARG VITE_GOOGLE_CLIENT_ID=""
 ENV VITE_API_URL=${VITE_API_URL}
 ENV VITE_GOOGLE_CLIENT_ID=${VITE_GOOGLE_CLIENT_ID}
+# The homepage defaults to mock data; a production image must call the real API (fixed, not a build arg).
+ENV VITE_USE_MOCK=false
 
 # Shared content models required during build
 COPY shared ./shared
 
-# Install both frontends from the root workspace lockfile
+# Install the three frontends from the root workspace lockfile
 COPY package.json package-lock.json ./
 COPY backend/package.json ./backend/
 COPY frontend/package.json ./frontend/
 COPY frontend/hackaton/package.json ./frontend/hackaton/
-RUN npm ci --workspace gdg-pau-panel --workspace gdg-pau-hackathon --no-audit --no-fund
+COPY frontend/site/package.json ./frontend/site/
+RUN npm ci --workspace gdg-pau-panel --workspace gdg-pau-hackathon --workspace gdg-pau-site --no-audit --no-fund
 
-# Build Admin Panel and Hackathon Showcase Site
+# Build Admin Panel, Hackathon Showcase Site and Homepage
 COPY frontend ./frontend
-RUN npm run build --workspace gdg-pau-panel --workspace gdg-pau-hackathon
+RUN npm run build --workspace gdg-pau-panel --workspace gdg-pau-hackathon --workspace gdg-pau-site
 
 # ------------------------------------------------------------------------------
 # 3. Production Reverse Proxy & Static Web Serving (Nginx)
@@ -77,7 +90,9 @@ RUN npm run build --workspace gdg-pau-panel --workspace gdg-pau-hackathon
 FROM nginx:alpine AS reverse-proxy
 COPY nginx/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=frontend-builder /app/frontend/dist /usr/share/nginx/html/panel
-COPY --from=frontend-builder /app/frontend/hackaton/dist /usr/share/nginx/html/hackaton
+# Homepage at /, hackathon (built with base /hackathon/) in its subfolder.
+COPY --from=frontend-builder /app/frontend/site/dist /usr/share/nginx/html/site
+COPY --from=frontend-builder /app/frontend/hackaton/dist /usr/share/nginx/html/site/hackathon
 EXPOSE 80 443 8080
 CMD ["nginx", "-g", "daemon off;"]
 
@@ -93,6 +108,7 @@ COPY package.json package-lock.json ./
 COPY backend/package.json ./backend/
 COPY frontend/package.json ./frontend/
 COPY frontend/hackaton/package.json ./frontend/hackaton/
+COPY frontend/site/package.json ./frontend/site/
 RUN MONGOMS_DISABLE_POSTINSTALL=1 npm ci --workspace backend --omit=dev --no-audit --no-fund
 WORKDIR /app/backend
 

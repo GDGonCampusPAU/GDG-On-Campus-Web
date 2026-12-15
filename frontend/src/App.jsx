@@ -5,6 +5,7 @@ import Register from './pages/Register.jsx'
 import Applications from './pages/Applications.jsx'
 import Users from './pages/Users.jsx'
 import Teams from './pages/Teams.jsx'
+import Contents from './pages/Contents.jsx'
 import Maintenance from './pages/Maintenance.jsx'
 import Permissions from './pages/Permissions.jsx'
 import PanelLayout from './components/layout/PanelLayout.jsx'
@@ -66,6 +67,7 @@ export default function App() {
       <Route path="/register" element={session ? <Navigate to={home} replace /> : <Register />} />
       <Route path="/applications" element={guard(<Applications session={session} onLogout={handleLogout} onUnauthorized={handleUnauthorized} />, ['ORGANIZER', 'ADMIN'])} />
       <Route path="/teams" element={guard(<Teams session={session} onLogout={handleLogout} onUnauthorized={handleUnauthorized} />, ['ORGANIZER', 'ADMIN'])} />
+      <Route path="/contents" element={guard(<Contents session={session} onLogout={handleLogout} onUnauthorized={handleUnauthorized} />, ['ORGANIZER', 'ADMIN'])} />
       <Route path="/users" element={guard(<Users session={session} onLogout={handleLogout} onUnauthorized={handleUnauthorized} />, ['ADMIN'])} />
       <Route path="/permissions" element={guard(<Permissions session={session} onLogout={handleLogout} onUnauthorized={handleUnauthorized} />, ['ADMIN'])} />
       <Route path="/maintenance" element={guard(<Maintenance session={session} onLogout={handleLogout} onUnauthorized={handleUnauthorized} />, ['ADMIN'])} />

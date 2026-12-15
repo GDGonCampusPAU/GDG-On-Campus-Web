@@ -4,7 +4,8 @@
   "workspaces": [
     "backend",
     "frontend",
-    "frontend/hackaton"
+    "frontend/hackaton",
+    "frontend/site"
   ],
   "engines": {
     "node": ">=24"
@@ -15,11 +16,12 @@
     "dev:api": "npm run dev --workspace backend",
     "dev:panel": "npm run dev --workspace gdg-pau-panel",
     "dev:hackaton": "npm run dev --workspace gdg-pau-hackathon",
+    "dev:site": "npm run dev --workspace gdg-pau-site",
     "test": "npm test --workspaces",
     "test:roadmap": "npm run test:roadmap --workspaces",
     "lint": "npm run lint --workspaces",
     "typecheck": "npm run typecheck --workspaces",
-    "build": "npm run build --workspace gdg-pau-panel --workspace gdg-pau-hackathon",
+    "build": "npm run build --workspace gdg-pau-panel --workspace gdg-pau-hackathon --workspace gdg-pau-site",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "test:e2e": "playwright test",
     "yerel": "node scripts/canli-kopya/cli.mjs",

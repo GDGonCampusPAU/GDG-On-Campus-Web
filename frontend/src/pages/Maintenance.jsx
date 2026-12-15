@@ -114,7 +114,7 @@ export default function Maintenance({ session, onLogout, onUnauthorized }) {
               </button>
             )}
             {SITE_URL && (
-              <a className="btn btn--outline" href={`${SITE_URL}/maintenance.html`} target="_blank" rel="noreferrer">
+              <a className="btn btn--outline" href={`${SITE_URL}/hackathon/maintenance.html`} target="_blank" rel="noreferrer">
                 Bakım sayfasını önizle
               </a>
             )}

@@ -101,5 +101,29 @@ services:
       timeout: 3s
       retries: 10
 
+  site:
+    build:
+      context: .
+      target: site
+    restart: unless-stopped
+    init: true
+    environment:
+      # The site calls a relative /api; its Vite proxy forwards it to the backend container.
+      API_PROXY_TARGET: http://backend:5000
+    ports: ["127.0.0.1:${SITE_PORT:-5175}:5175"]
+    volumes:
+      - ./frontend/site/src:/app/frontend/site/src:ro
+      - ./frontend/site/public:/app/frontend/site/public:ro
+      - ./frontend/site/index.html:/app/frontend/site/index.html:ro
+      - ./frontend/site/vite.config.js:/app/frontend/site/vite.config.js:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:5175/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes:
   mongo-data:

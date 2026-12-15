@@ -111,6 +111,9 @@ test('standalone server answers every path with the 503 page and exits when main
     assert.match(await page.text(), /Tadilattayız/);
     const font = await fetch(`${base}/fonts/GoogleSans-Bold.woff2`);
     assert.equal(font.status, 200);
+    // The site is served under /hackathon/, so the page asks for its fonts there.
+    assert.equal((await fetch(`${base}/hackathon/fonts/GoogleSans-Bold.woff2`)).status, 200);
+    assert.equal((await fetch(`${base}/hackathon/fonts/../../.env`)).status, 503);
     assert.equal((await fetch(`${base}/fonts/../../.env`)).status, 503);
     assert.equal(Number(fs.readFileSync(path.join(stateDir, 'server.pid'), 'utf8')), child.pid);
 

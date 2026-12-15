@@ -110,6 +110,11 @@ const openTab = async (user, name) => {
 }
 
 describe('giriş', () => {
+  it('İçerik paneli bağlantısı /hackathon/ tabanında açılır', async () => {
+    show()
+    expect(await screen.findByRole('link', { name: 'İçerik paneli' })).toHaveAttribute('href', '/hackathon/admin')
+  })
+
   it('oturum yoksa mevcut yönetici girişini ister', async () => {
     const user = show(null)
     expect(juryAdminApi).not.toHaveBeenCalled()
@@ -399,7 +404,7 @@ describe('jüriler', () => {
       await user.type(screen.getByLabelText('Jüri adı'), name)
       await user.click(screen.getByRole('button', { name: 'Jüri ekle' }))
       await user.click(await screen.findByRole('button', { name: `${name} linkini kopyala` }))
-      expect(copy).toHaveBeenLastCalledWith(`${window.location.origin}/juri/token-${name}`)
+      expect(copy).toHaveBeenLastCalledWith(`${window.location.origin}/hackathon/juri/token-${name}`)
     }
     expect(screen.getByText('Linkler yalnızca bir kez gösterilir.')).toBeInTheDocument()
     expect(screen.getAllByRole('textbox', { name: /linki$/ })).toHaveLength(3)
@@ -411,6 +416,6 @@ describe('jüriler', () => {
     await openTab(user, 'Jüriler')
     await user.click(await screen.findByRole('button', { name: 'Ayşe linkini yenile' }))
     expect(confirm.mock.calls[0][0]).toContain('Eski link hemen geçersiz olur')
-    expect(await screen.findByDisplayValue(`${window.location.origin}/juri/yeni`)).toBeInTheDocument()
+    expect(await screen.findByDisplayValue(`${window.location.origin}/hackathon/juri/yeni`)).toBeInTheDocument()
   })
 })

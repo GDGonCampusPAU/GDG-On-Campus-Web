@@ -102,16 +102,16 @@ test('[P0.2] emailService escapes HTML/phishing payloads inside OTP greeting and
 
 test('[P1.2] Content update and delete remove replaced local public images and reject javascript: URLs / non-string fields', async () => {
   const badUrl = await request(app).post('/api/v1/content').set('Authorization', `Bearer ${adminToken}`)
-    .send({ title: 'XSS URL', description: 'Uzun açıklama metni', type: 'EVENT', coverImageUrl: 'javascript:alert(1)' });
+    .send({ title: 'XSS URL', body: 'Uzun açıklama metni', type: 'POST', coverImageUrl: 'javascript:alert(1)' });
   assert.equal(badUrl.status, 400);
 
   const nonString = await request(app).post('/api/v1/content').set('Authorization', `Bearer ${adminToken}`)
-    .send({ title: 'Tip Hatası', description: 'Uzun açıklama metni', type: 'EVENT', bevyLink: { url: 'bad' } });
+    .send({ title: 'Tip Hatası', body: 'Uzun açıklama metni', type: 'POST', summary: { text: 'bad' } });
   assert.equal(nonString.status, 400);
 
   const publicDir = path.join(process.env.UPLOAD_DIR, 'public');
   const created = await request(app).post('/api/v1/content').set('Authorization', `Bearer ${adminToken}`)
-    .field('title', 'Birinci Görsel').field('description', 'Açıklama yeterince uzun').field('type', 'EVENT')
+    .field('title', 'Birinci Görsel').field('body', 'Açıklama yeterince uzun').field('type', 'POST')
     .attach('coverImage', validPng, 'first.png');
   assert.equal(created.status, 201);
   assert.equal((await fs.readdir(publicDir)).length, 1);

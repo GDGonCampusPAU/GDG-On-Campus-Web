@@ -729,7 +729,7 @@ Jüri tarafında `GET /api/v1/jury/me` ayrıca `live: { open, current }` ve her 
 
 ## Bakım Modu ("Tadilattayız" sayfası)
 
-Panelde **Bakım** sekmesinden (yalnızca ADMIN) açılıp kapatılır. Açıkken katılımcı sitesindeki bütün sayfalar 503 ile `frontend/hackaton/public/maintenance.html` sayfasını gösterir; panel ve API çalışmaya devam eder.
+Panelde **Bakım** sekmesinden (yalnızca ADMIN) açılıp kapatılır. Açıkken yalnız hackathon sitesindeki (`/hackathon/`) bütün sayfalar 503 ile `frontend/hackaton/public/maintenance.html` sayfasını gösterir; ana sayfa (`/`), panel ve API çalışmaya devam eder.
 
 Durumun tek kaynağı diskteki bayrak dosyasıdır (`.maintenance/active.json`, veritabanı değil). Böylece backend veya MongoDB kapalıyken de sayfa açık kalır:
 
@@ -737,7 +737,7 @@ Durumun tek kaynağı diskteki bayrak dosyasıdır (`.maintenance/active.json`, 
 |---|---|
 | Yerel `npm run dev` | Backend, bakım açılınca `maintenance/server.mjs` sürecini kendi süreç ağacının dışında başlatır. Bu süreç backend, panel ve site kapatılsa da 5173'te sayfayı gösterir, bayrak silinince kendiliğinden kapanır. Vite açıkken portu Vite kullanır (`maintenance-plugin.js` aynı sayfayı gösterir, açık sekmeleri yeniler); Vite kapanınca bağımsız sunucu portu devralır, Vite açılınca portu geri ister. Backend açılışta bayrak varsa bağımsız sunucuyu yeniden başlatır. |
 | `compose.yaml` | Bayrak `./.maintenance` ile backend ve site container'ı arasında paylaşılır; sayfayı sitenin Vite eklentisi gösterir. |
-| `compose.prod.yaml` | Bayrak nginx'e salt okunur bağlanır; nginx `location /` isteklerine 503 ve bakım sayfası döner (backend kapalı olsa da). |
+| `compose.prod.yaml` | Bayrak nginx'e salt okunur bağlanır; nginx yalnız `/hackathon/` sayfa isteklerine 503 ve `/hackathon/maintenance.html` döner (backend kapalı olsa da); ana sayfa (`/`), statik dosyalar ve eski yolların 301'leri etkilenmez. |
 
 | Değişken | Varsayılan | Açıklama |
 |---|---|---|
@@ -858,7 +858,7 @@ curl "$API_BASE/jury-admin/results.csv" -H "Authorization: Bearer $AUTH_TOKEN" -
 2. Ekip oturumu varsayılan 12 saat sürer: sunumlardan önce (18.00 civarı) yeniden giriş yapın.
 3. Kilitlemeden önce sonuç ekranındaki "taslakta" ve "jüri eksik" uyarılarını kontrol edin. Gönderilmiş kart üzerindeki gönderilmemiş değişiklik yalnız jürinin cihazındadır, admin ekranında görünmez; jürilere sorun.
 4. Kilitten sonra **İşlem kaydı**nı gözden geçirin: beklenmeyen kilit açma, ayar değişikliği veya link yenileme olmamalı.
-5. Puanlama sırasında deploy yapmayın: deploy siteyi bakım moduna alır.
+5. Puanlama sırasında deploy yapmayın: deploy hackathon sitesini bakım moduna alır (ana sayfa açık kalır).
 
 ## E-posta Gönderici Profilleri Yapılandırması (Brevo)
 

@@ -53,7 +53,7 @@ test('CORS permits both frontends, supports preflight and rejects other origins'
 test('legacy published cover images stay public without exposing unrelated uploads', async () => {
   await fs.writeFile(path.join(process.env.UPLOAD_DIR, 'legacy-cover.png'), Buffer.from('legacy image'));
   await fs.writeFile(path.join(process.env.UPLOAD_DIR, 'private-resume.pdf'), Buffer.from('private document'));
-  await Content.create({ title: 'Legacy content', description: 'Published image', type: 'EVENT', coverImageUrl: 'http://localhost:5000/uploads/legacy-cover.png' });
+  await Content.create({ title: 'Legacy content', body: 'Published image', type: 'POST', status: 'PUBLISHED', coverImageUrl: '/uploads/legacy-cover.png' });
   assert.equal((await request(app).get('/uploads/legacy-cover.png')).status, 200);
   assert.equal((await request(app).get('/uploads/private-resume.pdf')).status, 401);
 });
@@ -111,7 +111,11 @@ test('deleting a form rolls back on failure and then removes its responses', asy
   const form = await makeForm([]); await submit().send({});
   const original = Response.deleteMany;
   Response.deleteMany = () => { throw new Error('injected failure'); };
-  try { assert.equal((await request(app).delete(`/api/v1/forms/${form.id}`).set('Authorization', `Bearer ${token}`)).status, 500); }
+  try {
+    const failed = await request(app).delete(`/api/v1/forms/${form.id}`).set('Authorization', `Bearer ${token}`);
+    assert.equal(failed.status, 500);
+    assert.equal(failed.body.message, 'Sunucu hatası oluştu.');
+  }
   finally { Response.deleteMany = original; }
   assert.ok(await Form.findById(form.id)); assert.equal(await Response.countDocuments(), 1);
   assert.equal((await request(app).delete(`/api/v1/forms/${form.id}`).set('Authorization', `Bearer ${token}`)).status, 200);

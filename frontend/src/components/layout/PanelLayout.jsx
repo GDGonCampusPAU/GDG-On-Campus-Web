@@ -31,6 +31,7 @@ export default function PanelLayout({ user, onLogout, title, children, actions }
             <nav className="panel__nav" aria-label="Panel menüsü">
               <NavLink to="/applications">Başvurular</NavLink>
               <NavLink to="/teams">Takımlar</NavLink>
+              <NavLink to="/contents">İçerikler</NavLink>
               {user.role === 'ADMIN' && <NavLink to="/users">Ekip ve onaylar</NavLink>}
               {user.role === 'ADMIN' && <NavLink to="/permissions">İzinler</NavLink>}
               {user.role === 'ADMIN' && <NavLink to="/maintenance">Bakım</NavLink>}

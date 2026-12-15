@@ -167,7 +167,7 @@ harness.post('/__yerel__/oturum', wrap(async (req) => {
         { origin: 'http://127.0.0.1:4174', localStorage: { 'gdg-pau-session': JSON.stringify(session) } },
         { origin: 'http://127.0.0.1:4173', sessionStorage: { 'hackathon-admin-unlocked': JSON.stringify(session) } }
       ],
-      pages: [{ url: 'http://127.0.0.1:4174/' }, { url: 'http://127.0.0.1:4173/admin/juri' }]
+      pages: [{ url: 'http://127.0.0.1:4174/' }, { url: 'http://127.0.0.1:4173/hackathon/admin/juri' }]
     };
   }
   if (tur === 'katilimci') {
@@ -179,7 +179,7 @@ harness.post('/__yerel__/oturum', wrap(async (req) => {
       storage: [{ origin: 'http://127.0.0.1:4173', localStorage: {
         'hackaton:register-identity': JSON.stringify({ savedAt: Date.now(), identity }) } }],
       // Başvurum, doğrulanmış kimliği sayfa geçişinin durumundan (history.state.usr) okur.
-      pages: [{ url: 'http://127.0.0.1:4173/basvurum', historyState: { identity } }]
+      pages: [{ url: 'http://127.0.0.1:4173/hackathon/basvurum', historyState: { identity } }]
     };
   }
   if (tur === 'yukleme') {
@@ -197,7 +197,7 @@ harness.post('/__yerel__/oturum', wrap(async (req) => {
     const issued = juror
       ? await jurorAdmin.regenerateToken(String(juror._id), admin)
       : await jurorAdmin.createJuror(name || `Yerel Jüri ${new Date().toLocaleTimeString('tr-TR')}`, admin);
-    return { label: `Jüri: ${issued.juror?.name || name}`, storage: [], pages: [{ url: `http://127.0.0.1:4173/juri/${issued.token}` }] };
+    return { label: `Jüri: ${issued.juror?.name || name}`, storage: [], pages: [{ url: `http://127.0.0.1:4173/hackathon/juri/${issued.token}` }] };
   }
   throw fail(400, `Bilinmeyen tür: ${tur}`);
 }));

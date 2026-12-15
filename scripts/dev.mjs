@@ -2,7 +2,7 @@ import { spawn, execSync } from 'node:child_process'
 
 const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm'
 
-const children = ['backend', 'frontend', 'frontend/hackaton'].map((directory) =>
+const children = ['backend', 'frontend', 'frontend/hackaton', 'frontend/site'].map((directory) =>
   spawn(npmCmd, ['run', 'dev', '--prefix', directory], {
     stdio: 'inherit',
     detached: process.platform !== 'win32',

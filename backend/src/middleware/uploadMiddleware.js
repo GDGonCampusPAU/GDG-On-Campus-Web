@@ -19,13 +19,14 @@ const signatureMatches = (ext, bytes) => {
   if (ext === '.txt') return !bytes.includes(0);
   return false;
 };
-const makeUpload = (visibility, extensions, fileSize) => {
+const MB = 1024 * 1024;
+const makeUpload = (visibility, extensions, fileSize, { files: maxFiles = 5, total = 25 * MB } = {}) => {
   const upload = multer({
     storage: multer.diskStorage({
       destination: (_req, _file, callback) => callback(null, path.join(uploadDir, visibility)),
       filename: (_req, file, callback) => callback(null, `${randomUUID()}${path.extname(file.originalname).toLowerCase()}`)
     }),
-    limits: { fileSize, files: 5, fields: 100, parts: 105 },
+    limits: { fileSize, files: maxFiles, fields: 100, parts: maxFiles + 100 },
     fileFilter: (_req, file, callback) => {
       if (extensions.includes(path.extname(file.originalname).toLowerCase())) callback(null, true);
       else callback(failure('Yüklenen dosya türü desteklenmiyor.'));
@@ -35,7 +36,7 @@ const makeUpload = (visibility, extensions, fileSize) => {
     const files = req.file ? [req.file] : (req.files || []);
     try {
       if (error) throw error;
-      if (files.reduce((total, file) => total + file.size, 0) > 25 * 1024 * 1024) throw failure('Toplam dosya boyutu 25 MB sınırını aşıyor.');
+      if (files.reduce((sum, file) => sum + file.size, 0) > total) throw failure(`Toplam dosya boyutu ${total / MB} MB sınırını aşıyor.`);
       for (const file of files) {
         const handle = await fs.promises.open(file.path, 'r');
         const bytes = Buffer.alloc(Math.min(file.size, 8192));
@@ -46,11 +47,12 @@ const makeUpload = (visibility, extensions, fileSize) => {
       next();
     } catch (error) { await removeFiles(files); next(error); }
   });
-  return { single: name => validate(upload.single(name)), any: () => validate(upload.any()) };
+  return { single: name => validate(upload.single(name)), array: name => validate(upload.array(name)), any: () => validate(upload.any()) };
 };
 module.exports = {
   uploadDir,
   removeFiles,
-  uploadCoverImage: makeUpload('public', ['.jpeg', '.jpg', '.png', '.webp', '.gif'], 5 * 1024 * 1024),
-  uploadFormFiles: makeUpload('private', ['.jpeg', '.jpg', '.png', '.webp', '.gif', '.pdf', '.doc', '.docx', '.zip', '.rar', '.txt'], 15 * 1024 * 1024)
+  uploadCoverImage: makeUpload('public', ['.jpeg', '.jpg', '.png', '.webp', '.gif'], 5 * MB),
+  uploadGalleryImages: makeUpload('public', ['.jpg', '.jpeg', '.png', '.webp'], 15 * MB, { files: 30, total: 450 * MB }),
+  uploadFormFiles: makeUpload('private', ['.jpeg', '.jpg', '.png', '.webp', '.gif', '.pdf', '.doc', '.docx', '.zip', '.rar', '.txt'], 15 * MB)
 };

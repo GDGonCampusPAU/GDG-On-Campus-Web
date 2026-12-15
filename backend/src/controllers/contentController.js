@@ -2,7 +2,19 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { literalSearch } = require('../utils/query');
 const Content = require('../models/Content');
+const { uniqueSlug } = require('../utils/slug');
 const { validateContentInput } = require('../utils/validators');
+
+const TYPES = ['POST', 'ANNOUNCEMENT'];
+const STATUSES = ['DRAFT', 'PUBLISHED'];
+const PUBLIC_FIELDS = 'slug type title summary coverImageUrl createdAt publishedAt -_id';
+
+const pick = (value, allowed) => {
+  const upper = typeof value === 'string' ? value.toUpperCase() : '';
+  return allowed.includes(upper) ? upper : undefined;
+};
+
+const invalid = (res, errors) => res.status(400).json({ success: false, message: errors.join(' ') });
 
 /**
  * Validates that a URL is http:, https: or a local /uploads/public/... path
@@ -45,70 +57,82 @@ const unlinkLocalPublicImage = async (url) => {
 
 /**
  * Helper to resolve cover image URL from file upload or body
+ * (relative path: the public origin differs behind the proxy)
  */
 const resolveCoverImageUrl = (req) => {
-  if (req.file) {
-    const protocol = req.protocol;
-    const host = req.get('host');
-    return `${protocol}://${host}/uploads/public/${req.file.filename}`;
-  }
+  if (req.file) return `/uploads/public/${req.file.filename}`;
   return req.body.coverImageUrl || null;
 };
 
+const sendPage = async (req, res, filter, { fields = '', sort }) => {
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 10));
+
+  const [items, totalItems] = await Promise.all([
+    Content.find(filter).select(fields).sort(sort).skip((page - 1) * limit).limit(limit).lean(),
+    Content.countDocuments(filter)
+  ]);
+
+  const totalPages = Math.ceil(totalItems / limit) || 1;
+  return res.status(200).json({
+    success: true,
+    data: items,
+    pagination: {
+      totalItems,
+      totalPages,
+      currentPage: page,
+      limit,
+      hasNextPage: page < totalPages,
+      hasPrevPage: page > 1
+    }
+  });
+};
+
 /**
- * @desc    Get public events and announcements with pagination & filtering
+ * @desc    Get published posts and announcements with pagination & filtering
  * @route   GET /api/v1/content/public
  * @access  Public
  */
 const getPublicContent = async (req, res, next) => {
   try {
-    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 10));
-    const skip = (page - 1) * limit;
+    const filter = { status: 'PUBLISHED' };
 
-    const filter = {};
+    const type = pick(req.query.type, TYPES);
+    if (type) filter.type = type;
 
-    // Filter by type (EVENT or ANNOUNCEMENT)
-    if (req.query.type && typeof req.query.type === 'string' && ['EVENT', 'ANNOUNCEMENT'].includes(req.query.type.toUpperCase())) {
-      filter.type = req.query.type.toUpperCase();
-    }
-
-    // Optional keyword search in title & description
+    // Optional keyword search in title & body
     if (req.query.search && typeof req.query.search === 'string') {
       const searchRegex = literalSearch(req.query.search);
-      filter.$or = [{ title: searchRegex }, { description: searchRegex }];
+      filter.$or = [{ title: searchRegex }, { body: searchRegex }];
     }
 
-    const [items, totalItems] = await Promise.all([
-      Content.find(filter)
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit)
-        .lean(),
-      Content.countDocuments(filter)
-    ]);
-
-    const totalPages = Math.ceil(totalItems / limit) || 1;
-
-    return res.status(200).json({
-      success: true,
-      data: items,
-      pagination: {
-        totalItems,
-        totalPages,
-        currentPage: page,
-        limit,
-        hasNextPage: page < totalPages,
-        hasPrevPage: page > 1
-      }
-    });
+    return await sendPage(req, res, filter, { fields: PUBLIC_FIELDS, sort: { publishedAt: -1, createdAt: -1 } });
   } catch (error) {
     next(error);
   }
 };
 
 /**
- * @desc    Get featured events and announcements for the home slider
+ * @desc    Get a single published item (with body) by slug
+ * @route   GET /api/v1/content/public/:slug
+ * @access  Public
+ */
+const getPublicContentBySlug = async (req, res, next) => {
+  try {
+    const item = await Content.findOne({ slug: req.params.slug, status: 'PUBLISHED' })
+      .select(`${PUBLIC_FIELDS} body`)
+      .lean();
+    if (!item) {
+      return res.status(404).json({ success: false, message: 'İçerik bulunamadı.' });
+    }
+    return res.status(200).json({ success: true, data: item });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Get featured published items for the home slider
  * @route   GET /api/v1/content/featured
  * @access  Public
  */
@@ -116,8 +140,9 @@ const getFeaturedContent = async (req, res, next) => {
   try {
     const limit = Math.min(20, Math.max(1, parseInt(req.query.limit, 10) || 5));
 
-    const featuredItems = await Content.find({ isFeatured: true })
-      .sort({ eventDate: 1, createdAt: -1 })
+    const featuredItems = await Content.find({ isFeatured: true, status: 'PUBLISHED' })
+      .select(PUBLIC_FIELDS)
+      .sort({ publishedAt: -1, createdAt: -1 })
       .limit(limit)
       .lean();
 
@@ -132,65 +157,54 @@ const getFeaturedContent = async (req, res, next) => {
 };
 
 /**
- * @desc    Create new event or announcement
+ * @desc    List all content including drafts
+ * @route   GET /api/v1/content/admin
+ * @access  Private (ORGANIZER, ADMIN)
+ */
+const getAdminContent = async (req, res, next) => {
+  try {
+    const filter = {};
+    const type = pick(req.query.type, TYPES);
+    const status = pick(req.query.status, STATUSES);
+    if (type) filter.type = type;
+    if (status) filter.status = status;
+
+    return await sendPage(req, res, filter, { sort: { createdAt: -1 } });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const validateInput = (input, isUpdate) => {
+  const errors = validateContentInput(input, isUpdate);
+  if (typeof input.coverImageUrl === 'string' && !isValidUrlOrPublicPath(input.coverImageUrl)) {
+    errors.push('Geçersiz coverImageUrl formatı veya protokolü.');
+  }
+  return errors;
+};
+
+/**
+ * @desc    Create new post or announcement
  * @route   POST /api/v1/content
  * @access  Private (ORGANIZER, ADMIN)
  */
 const createContent = async (req, res, next) => {
   try {
-    const { title, description, bevyLink, isFeatured, type, eventDate, category, slug } = req.body;
+    const input = req.body ?? {};
+    const errors = validateInput(input, false);
+    if (errors.length > 0) return invalid(res, errors);
 
-    // Check string types
-    const stringFields = { title, description, type, category, slug, bevyLink };
-    for (const [key, val] of Object.entries(stringFields)) {
-      if (val !== undefined && val !== null && typeof val !== 'string') {
-        return res.status(400).json({
-          success: false,
-          message: `${key} alanı metin (string) türünde olmalıdır.`
-        });
-      }
-    }
-
-    if (req.body.coverImageUrl !== undefined && req.body.coverImageUrl !== null && typeof req.body.coverImageUrl !== 'string') {
-      return res.status(400).json({
-        success: false,
-        message: 'coverImageUrl alanı metin (string) türünde olmalıdır.'
-      });
-    }
-
-    if (bevyLink && !isValidUrlOrPublicPath(bevyLink)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Geçersiz bevyLink formatı veya protokolü.'
-      });
-    }
-
-    if (req.body.coverImageUrl && !isValidUrlOrPublicPath(req.body.coverImageUrl)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Geçersiz coverImageUrl formatı veya protokolü.'
-      });
-    }
-
-    // Validate inputs
-    const errors = validateContentInput({ title, description, type });
-    if (errors.length > 0) {
-      return res.status(400).json({
-        success: false,
-        message: errors.join(' ')
-      });
-    }
-
-    const coverImageUrl = resolveCoverImageUrl(req);
-
+    const status = input.status ?? 'DRAFT';
     const newContent = await Content.create({
-      title: title.trim(),
-      description: description.trim(),
-      coverImageUrl,
-      bevyLink: bevyLink ? bevyLink.trim() : null,
-      isFeatured: isFeatured === true || isFeatured === 'true',
-      type: type.toUpperCase(),
-      eventDate: eventDate ? new Date(eventDate) : null
+      title: input.title.trim(),
+      slug: await uniqueSlug(Content, input.title, { fallback: 'yazi' }),
+      body: input.body,
+      summary: input.summary ?? '',
+      coverImageUrl: resolveCoverImageUrl(req),
+      isFeatured: input.isFeatured === true || input.isFeatured === 'true',
+      type: input.type,
+      status,
+      publishedAt: status === 'PUBLISHED' ? new Date() : null
     });
 
     return res.status(201).json({
@@ -204,45 +218,16 @@ const createContent = async (req, res, next) => {
 };
 
 /**
- * @desc    Update existing event or announcement
+ * @desc    Update existing post or announcement
  * @route   PUT /api/v1/content/:id
  * @access  Private (ORGANIZER, ADMIN)
  */
 const updateContent = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { title, description, bevyLink, isFeatured, type, eventDate, category, slug } = req.body;
-
-    const stringFields = { title, description, type, category, slug, bevyLink };
-    for (const [key, val] of Object.entries(stringFields)) {
-      if (val !== undefined && val !== null && typeof val !== 'string') {
-        return res.status(400).json({
-          success: false,
-          message: `${key} alanı metin (string) türünde olmalıdır.`
-        });
-      }
-    }
-
-    if (req.body.coverImageUrl !== undefined && req.body.coverImageUrl !== null && typeof req.body.coverImageUrl !== 'string') {
-      return res.status(400).json({
-        success: false,
-        message: 'coverImageUrl alanı metin (string) türünde olmalıdır.'
-      });
-    }
-
-    if (bevyLink && !isValidUrlOrPublicPath(bevyLink)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Geçersiz bevyLink formatı veya protokolü.'
-      });
-    }
-
-    if (req.body.coverImageUrl && !isValidUrlOrPublicPath(req.body.coverImageUrl)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Geçersiz coverImageUrl formatı veya protokolü.'
-      });
-    }
+    const input = req.body ?? {};
+    const errors = validateInput(input, true);
+    if (errors.length > 0) return invalid(res, errors);
 
     const content = await Content.findById(id);
     if (!content) {
@@ -252,21 +237,19 @@ const updateContent = async (req, res, next) => {
       });
     }
 
-    // Validate updates if provided
-    const errors = validateContentInput({ title, description, type }, true);
-    if (errors.length > 0) {
-      return res.status(400).json({
-        success: false,
-        message: errors.join(' ')
-      });
+    if (input.title !== undefined) {
+      content.title = input.title.trim();
+      // The URL is frozen once the item has been published.
+      if (!content.publishedAt) content.slug = await uniqueSlug(Content, content.title, { excludeId: content._id, fallback: 'yazi' });
     }
-
-    if (title !== undefined) content.title = title.trim();
-    if (description !== undefined) content.description = description.trim();
-    if (bevyLink !== undefined) content.bevyLink = bevyLink ? bevyLink.trim() : null;
-    if (isFeatured !== undefined) content.isFeatured = isFeatured === true || isFeatured === 'true';
-    if (type !== undefined) content.type = type.toUpperCase();
-    if (eventDate !== undefined) content.eventDate = eventDate ? new Date(eventDate) : null;
+    if (input.body !== undefined) content.body = input.body;
+    if (input.summary !== undefined) content.summary = input.summary ?? ''; // empty → regenerated from body on save
+    if (input.isFeatured !== undefined) content.isFeatured = input.isFeatured === true || input.isFeatured === 'true';
+    if (input.type !== undefined) content.type = input.type;
+    if (input.status !== undefined) {
+      content.status = input.status;
+      if (input.status === 'PUBLISHED' && !content.publishedAt) content.publishedAt = new Date();
+    }
 
     const previousCoverImageUrl = content.coverImageUrl;
     let coverImageChanged = false;
@@ -275,9 +258,9 @@ const updateContent = async (req, res, next) => {
     if (req.file) {
       content.coverImageUrl = resolveCoverImageUrl(req);
       coverImageChanged = true;
-    } else if (req.body.coverImageUrl !== undefined) {
-      if (req.body.coverImageUrl !== previousCoverImageUrl) {
-        content.coverImageUrl = req.body.coverImageUrl || null;
+    } else if (input.coverImageUrl !== undefined) {
+      if (input.coverImageUrl !== previousCoverImageUrl) {
+        content.coverImageUrl = input.coverImageUrl || null;
         coverImageChanged = true;
       }
     }
@@ -299,7 +282,7 @@ const updateContent = async (req, res, next) => {
 };
 
 /**
- * @desc    Delete event or announcement
+ * @desc    Delete post or announcement
  * @route   DELETE /api/v1/content/:id
  * @access  Private (ORGANIZER, ADMIN)
  */
@@ -330,7 +313,9 @@ const deleteContent = async (req, res, next) => {
 
 module.exports = {
   getPublicContent,
+  getPublicContentBySlug,
   getFeaturedContent,
+  getAdminContent,
   createContent,
   updateContent,
   deleteContent

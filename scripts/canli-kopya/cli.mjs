@@ -157,7 +157,7 @@ ${c.b('Canlı verinin yerel kopyası')}  ${c.dim(`(veri: ${DATA})`)}
       ...(withUpload ? [
         { name: 'yukleme-api', cmd: 'node', args: ['--require', noOutbound, 'src/server.js'], cwd: path.join(UPLOAD_ROOT, 'backend'), show: true,
           env: { PORT: String(PORTS.uploadApi), MAIN_API_URL: API, PROJECT_UPLOAD_SECRET: UPLOAD_SECRET, PROJECT_UPLOAD_INTERNAL_KEY: UPLOAD_KEY,
-            PANEL_URL: `${pub.site}/basvurum`, GITHUB_TOKEN: '', NODE_ENV: 'development' } },
+            PANEL_URL: `${pub.site}/hackathon/basvurum`, GITHUB_TOKEN: '', NODE_ENV: 'development' } },
         { name: 'yukleme-web', cmd: 'npx', args: ['vite', ...(lanIp ? ['--host', '0.0.0.0'] : []), '--port', String(PORTS.uploadWeb), '--strictPort'], cwd: path.join(UPLOAD_ROOT, 'frontend') },
       ] : []),
     ]
@@ -199,7 +199,7 @@ ${c.b('Canlı verinin yerel kopyası')}  ${c.dim(`(veri: ${DATA})`)}
     const since = fs.existsSync(path.join(DATA, 'dump.tarih')) ? new Date(fs.readFileSync(path.join(DATA, 'dump.tarih'), 'utf8')).toLocaleString('tr-TR') : '?'
     console.log(`
 ${c.green('✔ Yerel kopya hazır')} ${c.dim(`(döküm: ${since})`)} — mail gönderilmez, dışarı istek gitmez.${lanIp ? c.yellow(`  AĞA AÇIK: ${lanIp}`) : ''}
-  Site          ${pub.site}        jüri yönetimi: ${pub.site}/admin/juri
+  Site          ${pub.site}/hackathon/        jüri yönetimi: ${pub.site}/hackathon/admin/juri
   Panel         ${pub.panel}
   Proje yükleme ${withUpload ? pub.upload : c.dim('yok')}
   Sahte GitHub  ${URLS.github} ${c.dim('(yalnız bu bilgisayar)')}

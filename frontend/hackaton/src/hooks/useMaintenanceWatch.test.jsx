@@ -28,7 +28,7 @@ describe('useMaintenanceWatch', () => {
     const { fetchMock } = watch(503)
     expect(fetchMock).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(MAINTENANCE_POLL_MS)
-    expect(fetchMock).toHaveBeenCalledWith('/', { method: 'HEAD', cache: 'no-store' })
+    expect(fetchMock).toHaveBeenCalledWith('/hackathon/', { method: 'HEAD', cache: 'no-store' })
     expect(onMaintenance).toHaveBeenCalledTimes(1)
   })
 

@@ -9,7 +9,7 @@ async function login(page, origin = 'http://127.0.0.1:4174') {
   await page.getByRole('button', { name: /^(Giriş|Giriş Yap)$/ }).click();
 }
 test('verified website submission appears in staff panel and downloaded CSV', async ({ page, request }) => {
-  await page.goto('http://127.0.0.1:4173/kayit');
+  await page.goto('http://127.0.0.1:4173/hackathon/kayit');
   await page.getByLabel('Doğrulama e-postası').fill('browser@example.com');
   await page.getByRole('button', { name: 'Kod gönder', exact: true }).click();
   await expect(page.getByLabel('Doğrulama kodu', { exact: true })).toBeVisible();
@@ -71,13 +71,13 @@ test('team account needs ADMIN approval before it can log in', async ({ page, re
   await expect(page.getByRole('heading', { name: 'Hackathon Başvuruları' })).toBeVisible();
 });
 test('staff publishes shared content visible in a second browser tab', async ({ page, context }) => {
-  await login(page, 'http://127.0.0.1:4173/admin');
+  await login(page, 'http://127.0.0.1:4173/hackathon/admin');
   await expect(page.getByRole('button', { name: 'Yayınla', exact: true })).toBeEnabled();
   await page.getByRole('textbox', { name: 'Ad', exact: true }).fill('Browser Published Event');
   await page.getByRole('button', { name: 'Yayınla', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Yayınlandı');
   const second = await context.newPage();
-  await second.goto('http://127.0.0.1:4173/');
+  await second.goto('http://127.0.0.1:4173/hackathon/');
   await expect(second).toHaveTitle(/Browser Published Event/);
   await second.setViewportSize({ width: 390, height: 844 });
   expect(await second.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -85,7 +85,7 @@ test('staff publishes shared content visible in a second browser tab', async ({ 
 test('responsive layout has no horizontal overflow and keeps footer attached', async ({ page }) => {
   for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]]) {
     await page.setViewportSize({ width, height });
-    await page.goto('http://127.0.0.1:4173/');
+    await page.goto('http://127.0.0.1:4173/hackathon/');
     await expect(page.locator('.closing')).toBeAttached();
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));

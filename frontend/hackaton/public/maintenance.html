@@ -9,17 +9,17 @@
   <!--
     Self-contained on purpose: this page is served by the standalone maintenance server,
     by the Vite dev server and by nginx, while the app itself may be down.
-    Only the site fonts are loaded from /fonts; every server above provides them.
+    Only the site fonts are loaded from /hackathon/fonts; every server above provides them.
 
     The laptop is the home page's laptop (src/components/LaptopHero.css) frozen in its open
     state: --p 1, so tilt -5deg, lid +17deg, screen on. The keyboard image is KEYBOARD_URL from
     src/lib/keyboard.js; a test keeps the copy below identical to it.
   -->
   <style>
-    @font-face { font-family: 'Google Sans'; src: local('Google Sans'), url('/fonts/GoogleSans-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-    @font-face { font-family: 'Google Sans'; src: local('Google Sans Bold'), url('/fonts/GoogleSans-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
-    @font-face { font-family: 'Google Sans Mono'; src: local('Google Sans Mono'), url('/fonts/GoogleSansMono-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-    @font-face { font-family: 'Google Sans Mono'; src: local('Google Sans Mono Bold'), url('/fonts/GoogleSansMono-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+    @font-face { font-family: 'Google Sans'; src: local('Google Sans'), url('/hackathon/fonts/GoogleSans-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+    @font-face { font-family: 'Google Sans'; src: local('Google Sans Bold'), url('/hackathon/fonts/GoogleSans-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+    @font-face { font-family: 'Google Sans Mono'; src: local('Google Sans Mono'), url('/hackathon/fonts/GoogleSansMono-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+    @font-face { font-family: 'Google Sans Mono'; src: local('Google Sans Mono Bold'), url('/hackathon/fonts/GoogleSansMono-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
     :root {
       --blue: #4285f4; --green: #34a853; --yellow: #f9ab00; --red: #ea4335;
       --blue-half: #57caff; --yellow-pastel: #ffe7a5;
@@ -537,10 +537,10 @@
     function checkBack() {
       if (checking || document.visibilityState !== 'visible') return
       checking = true
-      fetch('/', { method: 'HEAD', cache: 'no-store' })
+      fetch('/hackathon/', { method: 'HEAD', cache: 'no-store' })
         .then(function (response) {
           if (!response.ok) return
-          if (location.pathname === '/maintenance.html') location.replace('/')
+          if (/maintenance\.html$/.test(location.pathname)) location.replace('/hackathon/')
           else location.reload()
         })
         .catch(function () { /* nothing is listening right now; keep waiting */ })

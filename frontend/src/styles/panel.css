@@ -714,3 +714,86 @@
 .maintenance-card--on .panel__badge {
   background: var(--surface);
 }
+
+/* ---------- İçerikler: markdown alanı, etkinlik kartı, galeri ---------- */
+.md-field__tabs {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.md-field__input {
+  padding: var(--space-3) var(--space-4);
+  font-family: inherit;
+  resize: vertical;
+}
+
+.md-field__preview {
+  min-height: 120px;
+  padding: var(--space-3) var(--space-4);
+  border: 2px dashed var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.md-field__preview img {
+  max-width: 100%;
+}
+
+.content-card {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.content-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.content-card__cover {
+  max-width: 240px;
+  border-radius: var(--radius-sm);
+}
+
+.content-card__links {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.content-card__link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.content-card__link .field__input {
+  flex: 1 1 200px;
+  min-height: 40px;
+}
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gallery-grid li {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.gallery-grid img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}

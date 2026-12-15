@@ -18,7 +18,7 @@ test('starting maintenance asks for confirmation first', async () => {
   api.getMaintenance.mockResolvedValue(off)
   render(<Maintenance session={session} />)
   expect(await screen.findByText('Site yayında')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Bakım sayfasını önizle' })).toHaveAttribute('href', 'http://localhost:5173/maintenance.html')
+  expect(screen.getByRole('link', { name: 'Bakım sayfasını önizle' })).toHaveAttribute('href', 'http://localhost:5173/hackathon/maintenance.html')
 
   await user.click(screen.getByRole('button', { name: 'Bakım modunu başlat' }))
   await user.click(screen.getByRole('button', { name: 'Vazgeç' }))

@@ -23,6 +23,13 @@ const startServer = async () => {
       require('./models/VerificationToken').init(),
       require('./models/User').init()
     ]);
+    try {
+      const { converted } = await require('./utils/migrateContent').migrateContent();
+      if (converted) console.log(`[migrate] ${converted} içerik yeni şekle çevrildi (orijinaller: contents_premigration).`);
+    } catch (error) {
+      // A failed migration only hides old posts; it must not keep the site down.
+      console.error('[migrate] İçerik geçişi başarısız:', error.message);
+    }
     await require('./services/eventPageService').ensureHackathonPage();
     await require('./modules/jury').init();
 
@@ -35,6 +42,7 @@ const startServer = async () => {
       console.log('====================================================');
       // Maintenance was left on (e.g. after a reboot): bring the standalone page back.
       if (require('./services/maintenanceService').ensureServer()) console.log(' [Bakım] Bakım modu açık; bağımsız bakım sunucusu başlatıldı.');
+      require('./services/bevySyncService').startScheduler();
     });
 
     // Graceful Shutdown on termination signals

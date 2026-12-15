@@ -49,6 +49,13 @@ const errorHandler = (err, req, res, next) => {
   }
 
   if (res.headersSent) return next(err);
+
+  // Beklenmeyen hata: ham mesaj dosya yolu veya Mongo adresi sızdırabilir; ayrıntı yalnızca sunucu logunda kalır.
+  // Bilerek fırlatılan 502/503 hatalarının mesajı kullanıcıya yazılmıştır, olduğu gibi gider.
+  if (statusCode === 500) {
+    console.error(`[Hata] ${req.method} ${req.originalUrl} (requestId: ${req.requestId})`, err);
+    message = 'Sunucu hatası oluştu.';
+  }
   res.status(statusCode).json({
     success: false,
     requestId: req.requestId,

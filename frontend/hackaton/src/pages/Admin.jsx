@@ -324,10 +324,10 @@ function Editor({ session, onLock }) {
           <Button onClick={save}>Kaydet</Button>
           <Button onClick={publish} disabled={publishing || revision == null}>{publishing ? 'Yayınlanıyor…' : 'Yayınla'}</Button>
           <Button variant="ghost" onClick={onLock}>Çıkış</Button>
-          <Button variant="ghost" href="/admin/juri">
+          <Button variant="ghost" href={`${import.meta.env.BASE_URL}admin/juri`}>
             Jüri puanlama
           </Button>
-          <Button variant="ghost" href="/">
+          <Button variant="ghost" href={import.meta.env.BASE_URL}>
             Siteyi gör
           </Button>
         </div>

@@ -1,0 +1,23 @@
+.section-heading {
+  margin-bottom: 40px;
+  max-width: 640px;
+}
+
+.section-heading__eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.section-heading__title {
+  font-size: clamp(1.75rem, 5vw, 2.75rem);
+  line-height: 1.25;
+  font-weight: 700;
+}
+
+.section-heading__text {
+  margin-top: 12px;
+}
