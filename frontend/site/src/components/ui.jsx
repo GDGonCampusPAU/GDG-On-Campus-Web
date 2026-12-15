@@ -108,7 +108,6 @@ export function Layout() {
           <NavLink className={link} to="/" end onClick={close}>Ana sayfa</NavLink>
           <NavLink className={link} to="/etkinlikler" onClick={close}>Etkinlikler</NavLink>
           <NavLink className={link} to="/blog" onClick={close}>Blog</NavLink>
-          <a className="navbar__link" href="/hackathon">Hackathon</a>
         </nav>
       </div></header>
       <main id="main"><Outlet /></main>

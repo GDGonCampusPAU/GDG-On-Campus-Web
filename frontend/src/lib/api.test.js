@@ -7,6 +7,7 @@ import {
   saveContent,
   uploadEventPhoto,
   getUsers,
+  triggerBevySync,
   updateApplicationStatus,
   updateUserRole,
 } from './api.js'
@@ -190,5 +191,19 @@ describe('panel API client', () => {
     expect(url).toMatch(/\/api\/v1\/events\/e1\/gallery$/)
     expect(init.body.get('photos').name).toBe('kapak.png')
     expect(init.headers).toEqual({ Authorization: 'Bearer jwt-1' })
+  })
+
+  test('photo upload and Bevy sync wait 120 s, every other call keeps 15 s', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ success: true, data: [] }))
+    const timeout = vi.spyOn(AbortSignal, 'timeout')
+    const file = new File(['x'], 'kapak.png', { type: 'image/png' })
+
+    await getUsers('jwt-1', 1)
+    await uploadEventPhoto('e1', file, 'jwt-1')
+    await triggerBevySync('jwt-1')
+    await saveContent({ fields: { title: 'Başlık' } }, 'jwt-1')
+
+    expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([15000, 120000, 120000, 15000])
+    timeout.mockRestore()
   })
 })

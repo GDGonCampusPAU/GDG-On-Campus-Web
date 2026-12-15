@@ -4,6 +4,7 @@ const { BEVY_CHAPTER_ID, BEVY_CHAPTER_URL, BEVY_EVENT_FIELDS } = require('./pars
 const HEADERS = { 'User-Agent': 'GDGoC-PAU-site-sync/1.0 (+https://gdgocpamukkale.com)', 'Accept-Language': 'tr-TR' };
 const TIMEOUT_MS = 20_000;
 const MAX_PAGES = 50;
+const BEVY_ORIGIN = 'https://gdg.community.dev';
 
 async function get(fetchImpl, url) {
   const response = await fetchImpl(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
@@ -32,7 +33,10 @@ async function fetchEvents(status, { fetchImpl = fetch } = {}) {
     const body = await (await get(fetchImpl, next)).json();
     if (!Array.isArray(body?.results)) throw new Error('Bevy yanıtında results dizisi yok.');
     results.push(...body.results);
-    next = body.links?.next ? new URL(body.links.next, next).href : null;
+    const following = body.links?.next ? new URL(body.links.next, next) : null;
+    // Sahte bir yanıt sunucuyu başka bir adrese (iç ağ dahil) yönlendiremesin.
+    if (following && following.origin !== BEVY_ORIGIN) throw new Error('Bevy sonraki sayfa adresi beklenmeyen bir sunucuya işaret ediyor.');
+    next = following?.href ?? null;
   }
   return results;
 }

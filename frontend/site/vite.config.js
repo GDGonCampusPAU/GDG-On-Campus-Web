@@ -3,6 +3,6 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  server: { proxy: { '/api': 'http://localhost:3000', '/uploads': 'http://localhost:3000' } },
+  server: { port: 5175, strictPort: true, proxy: { '/api': process.env.API_PROXY_TARGET ?? 'http://localhost:5000', '/uploads': process.env.API_PROXY_TARGET ?? 'http://localhost:5000' } },
   test: { environment: 'jsdom' },
 });

@@ -16,10 +16,13 @@ export function Home() {
   const team = useAsync(() => getTeam(), []);
   return (
     <>
-      <section className="hero"><div className="container">
-        <h1 className="hero__title">Pamukkale'de geliştiricilerin topluluğu</h1>
-        <p className="hero__text">Etkinlikler düzenliyor, birlikte öğreniyor ve üretiyoruz.</p>
-        <Button to="/etkinlikler">Etkinlikleri gör</Button>
+      <section className="hero"><div className="container hero__inner">
+        <div>
+          <h1 className="hero__title">Pamukkale'de geliştiricilerin topluluğu</h1>
+          <p className="hero__text">Etkinlikler düzenliyor, birlikte öğreniyor ve üretiyoruz.</p>
+          <Button to="/etkinlikler">Etkinlikleri gör</Button>
+        </div>
+        <img className="hero__img" src="/gdg-logo.png" alt="" width="447" height="447" />
       </div></section>
       <section className="section"><div className="container">
         <SectionHeading title="Yaklaşan etkinlikler" to="/etkinlikler" cta="Tümü" />

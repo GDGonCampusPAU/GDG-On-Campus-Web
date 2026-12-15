@@ -102,10 +102,10 @@ function normalizeMember(raw) {
 }
 
 function teamRank(title) {
-  const t = clean(title);
-  if (t === 'Organizer') return 0;
-  if (t === 'Co-Organizer') return 1;
-  return /lead/i.test(t) ? 2 : 3;
+  const t = clean(title).toLowerCase();
+  if (t === 'organizer') return 0;
+  if (t === 'co-organizer') return 1;
+  return t.includes('lead') ? 2 : 3;
 }
 
 // Array.prototype.sort kararlıdır: aynı gruptaki üyeler Bevy'den geldiği sırada kalır.

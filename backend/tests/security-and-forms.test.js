@@ -111,7 +111,11 @@ test('deleting a form rolls back on failure and then removes its responses', asy
   const form = await makeForm([]); await submit().send({});
   const original = Response.deleteMany;
   Response.deleteMany = () => { throw new Error('injected failure'); };
-  try { assert.equal((await request(app).delete(`/api/v1/forms/${form.id}`).set('Authorization', `Bearer ${token}`)).status, 500); }
+  try {
+    const failed = await request(app).delete(`/api/v1/forms/${form.id}`).set('Authorization', `Bearer ${token}`);
+    assert.equal(failed.status, 500);
+    assert.equal(failed.body.message, 'Sunucu hatası oluştu.');
+  }
   finally { Response.deleteMany = original; }
   assert.ok(await Form.findById(form.id)); assert.equal(await Response.countDocuments(), 1);
   assert.equal((await request(app).delete(`/api/v1/forms/${form.id}`).set('Authorization', `Bearer ${token}`)).status, 200);

@@ -1,6 +1,7 @@
 // Moves old-shaped Content documents (description / EVENT / eventDate / bevyLink) to the blog shape.
 // Usage: npm run migrate:content --workspace backend
 // Safe to re-run: only documents that still have `description` or no `status` are touched.
+// Only `description` is removed (copied to `body`); eventDate/bevyLink stay as unknown fields so the step is reversible.
 require('dotenv').config();
 const mongoose = require('mongoose');
 const Content = require('../models/Content');
@@ -27,7 +28,7 @@ const migrateContent = async () => {
     };
     if (status === 'PUBLISHED' && !doc.publishedAt) $set.publishedAt = doc.createdAt;
     if (typeof doc.coverImageUrl === 'string') $set.coverImageUrl = doc.coverImageUrl.replace(ABSOLUTE_UPLOAD, '');
-    await Content.collection.updateOne({ _id: doc._id }, { $set, $unset: { description: '', eventDate: '', bevyLink: '' } });
+    await Content.collection.updateOne({ _id: doc._id }, { $set, $unset: { description: '' } });
     converted += 1;
   }
   return { converted };

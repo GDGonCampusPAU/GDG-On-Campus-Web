@@ -209,7 +209,9 @@ test('migrateContent converts old-shaped documents, is idempotent and leaves new
   assert.equal(event.isFeatured, true);
   assert.deepEqual(event.createdAt, createdAt);
   assert.equal(event.publishedAt ?? null, null);
-  for (const gone of ['description', 'eventDate', 'bevyLink']) assert.equal(gone in event, false, gone);
+  assert.equal('description' in event, false);
+  assert.deepEqual(event.eventDate, eventDate); // geri alınabilsin diye silinmez
+  assert.equal(event.bevyLink, 'https://gdg.community.dev/x');
 
   const announcement = await raw(announcementId);
   assert.equal(announcement.type, 'ANNOUNCEMENT');

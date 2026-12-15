@@ -180,6 +180,18 @@ test('PATCH updates the local fields and returns the full record', async () => {
   assert.equal((await request(app).patch('/api/v1/events/not-an-id').set(bearer(adminToken)).send({ hidden: false })).status, 400);
 });
 
+test('a whitespace-only descriptionShortOverride is trimmed away and the card falls back to the Bevy text', async () => {
+  const event = await BevyEvent.create(makeEvent({ slug: 'bosluk', descriptionShort: 'Bevy özeti' }));
+  const patch = value => request(app).patch(`/api/v1/events/${event._id}`).set(bearer(organizerToken)).send({ descriptionShortOverride: value });
+
+  const blank = await patch('   \n ');
+  assert.equal(blank.status, 200);
+  assert.equal(blank.body.data.descriptionShortOverride, '');
+  assert.equal((await request(app).get('/api/v1/events?when=upcoming')).body.data[0].descriptionShort, 'Bevy özeti');
+
+  assert.equal((await patch('  Özet  ')).body.data.descriptionShortOverride, 'Özet');
+});
+
 test('PATCH rejects unknown fields and invalid values without touching the record', async () => {
   const event = await BevyEvent.create(makeEvent({ slug: 'korumali', title: 'Orijinal' }));
   const patch = body => request(app).patch(`/api/v1/events/${event._id}`).set(bearer(organizerToken)).send(body);

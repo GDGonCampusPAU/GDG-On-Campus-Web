@@ -13,3 +13,11 @@ test('the maintenance page loads nothing but the site fonts', () => {
   const external = urls.filter((url) => !url.startsWith('data:') && !url.startsWith('#') && !url.startsWith('/hackathon/fonts/'))
   expect(external).toEqual([])
 })
+
+test('the back-online redirect also matches the page when it is opened at /hackathon/maintenance.html', () => {
+  const condition = html.match(/if \((.+)\) location\.replace\(/)[1]
+  const opensAt = (pathname) => new Function('location', `return ${condition}`)({ pathname })
+  expect(opensAt('/maintenance.html')).toBe(true)
+  expect(opensAt('/hackathon/maintenance.html')).toBe(true)
+  expect(opensAt('/hackathon/kayit')).toBe(false)
+})

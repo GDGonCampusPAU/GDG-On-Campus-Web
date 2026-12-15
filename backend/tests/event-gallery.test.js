@@ -94,6 +94,8 @@ test('a second upload appends to the gallery', async () => {
   const res = await upload(event._id, [[tinyPng, 'b.png'], [tinyWebp, 'c.webp'], [tinyJpeg, 'd.jpeg']]);
   assert.equal(res.status, 200);
   assert.equal(res.body.data.length, 4);
+  // alt metin galeri uzunluğundan devam eder (panel tek dosya gönderdiği için her istek 1'den başlamamalı)
+  assert.deepEqual(res.body.data.map(image => image.alt), [1, 2, 3, 4].map(n => `Galeri Günü fotoğrafı ${n}`));
 });
 
 test('DELETE removes the record and both files, 404 when missing', async () => {
@@ -115,6 +117,15 @@ test('DELETE removes the record and both files, 404 when missing', async () => {
 
   assert.equal((await del(event._id, image._id)).status, 404);
   assert.equal((await del(new mongoose.Types.ObjectId(), new mongoose.Types.ObjectId())).status, 404);
+});
+
+test('DELETE accepts an upper-case hex image id and still removes the files', async () => {
+  const [image] = (await upload(event._id, [[tinyJpeg, 'a.jpg']])).body.data;
+  const res = await request(app).delete(`/api/v1/events/${event._id}/gallery/${image._id.toUpperCase()}`).set(bearer(organizerToken));
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.data, []);
+  assert.deepEqual(await filesUnder(publicDir), []);
+  assert.equal((await BevyEvent.findById(event._id)).gallery.length, 0);
 });
 
 test('31 files are rejected with 400 and nothing is left on disk', async () => {
@@ -160,6 +171,7 @@ test('a disk write failure is a 500, not a 400, and still leaves no file', async
     const res = await upload(event._id, [[tinyJpeg, 'bir.jpg'], [tinyJpeg, 'iki.jpg']]);
     assert.equal(res.status, 500);
     assert.equal(res.body.success, false);
+    assert.equal(res.body.message, 'Sunucu hatası oluştu.'); // ham hata (ENOSPC, yol) istemciye gitmez
     assert.equal(writes, 3); // ilk dosyanın iki webp'i yazıldı, üçüncü yazma düştü
   } finally {
     fs.writeFile = realWriteFile;

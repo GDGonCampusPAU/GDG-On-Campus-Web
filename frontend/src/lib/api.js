@@ -12,11 +12,11 @@ export class ApiError extends Error {
 }
 
 /**
- * @typedef {{ method?: string, body?: unknown, token?: string }} RequestOptions
+ * @typedef {{ method?: string, body?: unknown, token?: string, timeout?: number }} RequestOptions
  */
 
 /** @param {string} path @param {RequestOptions} [options] */
-async function send(path, { method = 'GET', body, token } = {}) {
+async function send(path, { method = 'GET', body, token, timeout = 15000 } = {}) {
   /** @type {Record<string, string>} */
   const headers = {}
   const multipart = body instanceof FormData // tarayıcı sınır (boundary) ile Content-Type'ı kendisi koyar
@@ -25,7 +25,7 @@ async function send(path, { method = 'GET', body, token } = {}) {
 
   try {
     return await fetch(`${API_URL}${API_PREFIX}${path}`, {
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(timeout),
       method,
       headers,
       body: multipart ? body : body ? JSON.stringify(body) : undefined,
@@ -244,11 +244,14 @@ export async function updateEvent(id, patch, token) {
   return (await request(`/events/${encodeURIComponent(id)}`, { method: 'PATCH', body: patch, token })).data
 }
 
+// Fotoğraf işleme ve Bevy senkronu 15 sn'den uzun sürebilir; erken kesilirse yanlış hata görünür ve yükleme tekrarlanınca fotoğraf çiftlenir.
+const LONG_TIMEOUT = 120000
+
 /** Tek fotoğraf yükler (nginx istek sınırı yüzünden dosyalar tek tek gönderilir). Güncel galeriyi döndürür. */
 export async function uploadEventPhoto(id, file, token) {
   const form = new FormData()
   form.append('photos', file)
-  return (await request(`/events/${encodeURIComponent(id)}/gallery`, { method: 'POST', body: form, token })).data
+  return (await request(`/events/${encodeURIComponent(id)}/gallery`, { method: 'POST', body: form, token, timeout: LONG_TIMEOUT })).data
 }
 
 /** Güncel galeriyi döndürür. */
@@ -258,7 +261,7 @@ export async function deleteEventPhoto(id, imageId, token) {
 
 /** { events: { upserted, removed }, team: { upserted, removed } } */
 export async function triggerBevySync(token) {
-  return (await request('/bevy/sync', { method: 'POST', token })).data
+  return (await request('/bevy/sync', { method: 'POST', token, timeout: LONG_TIMEOUT })).data
 }
 
 /** { lastSuccessAt, lastAttemptAt, lastError, running } */

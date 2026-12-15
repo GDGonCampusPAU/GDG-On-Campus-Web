@@ -183,10 +183,22 @@ Proje iki katmanlı test mimarisiyle %100 oranında doğrulanmıştır:
    - Nginx `/api/` (`/api/v1`), `/uploads/`, `/health` ve `/ready` isteklerini `backend:5000` servisine yönlendirir (`TRUST_PROXY_HOPS=1`).
 
 3. **Otomatik Deploy (GitHub Actions → sunucu):**
-   - Sunucuda proje `/root/gdg-web` dizinindedir ve **`main`** dalını takip eder. `main`'e her push'ta (onaylı PR merge'ü) `Checks` iş akışındaki `deploy` job'u, kontroller geçerse sunucuya SSH ile bağlanıp [`scripts/deploy.sh`](../scripts/deploy.sh)'ı çalıştırır. `dev`'e push deploy etmez. Script dalı çeker (`git reset --hard origin/<dal>`), imajlar eski sürüm yayındayken derlenir, ardından site **otomatik bakım moduna** alınır (`.maintenance/active.json`, panelden açılan bayrakla aynı), konteynerler `up -d --wait` ile değiştirilir ve sağlık kontrolleri geçince bakım modu kapanır. Bakım modu deploy öncesinde panelden elle açılmışsa açık bırakılır; başlatma başarısız olursa site bakım modunda kalır. Eski imajlar silinir. `.env` dosyaları ve `backend/uploads` git dışında olduğu için korunur.
+   - Sunucuda proje `/root/gdg-web` dizinindedir ve **`main`** dalını takip eder. `main`'e her push'ta (onaylı PR merge'ü) `Checks` iş akışındaki `deploy` job'u, kontroller geçerse sunucuya SSH ile bağlanıp [`scripts/deploy.sh`](../scripts/deploy.sh)'ı çalıştırır. `dev`'e push deploy etmez. Script dalı çeker (`git reset --hard origin/<dal>`), imajlar eski sürüm yayındayken derlenir, ardından hackathon sitesi (`/hackathon/`) **otomatik bakım moduna** alınır (ana sayfa açık kalır) (`.maintenance/active.json`, panelden açılan bayrakla aynı), konteynerler `up -d --wait` ile değiştirilir ve sağlık kontrolleri geçince bakım modu kapanır. Bakım modu deploy öncesinde panelden elle açılmışsa açık bırakılır; başlatma başarısız olursa site bakım modunda kalır. Eski imajlar silinir. `.env` dosyaları ve `backend/uploads` git dışında olduğu için korunur.
    - Deploy anahtarı sunucuda `authorized_keys` içinde `command="/root/gdg-web/scripts/deploy.sh",restrict` ile kilitlidir; bu anahtar yalnız deploy tetikleyebilir. GitHub secrets: `DEPLOY_SSH_KEY`, `DEPLOY_HOST`, `DEPLOY_KNOWN_HOSTS`.
    - Sunucu yalnız kök `.env` içindeki `DEPLOY_BRANCH` dalını kabul eder (şu an `main`; 17 Kasım 2026'da `dev`'den geçildi). Dalı değiştirmek için: [`check.yml`](../.github/workflows/check.yml) içinde `DEPLOY_BRANCH` ve `deploy` job'unun `if` koşulundaki dal adı, sunucuda `/root/gdg-web/.env` içinde `DEPLOY_BRANCH`.
    - Elle deploy (sunucuda): `/root/gdg-web/scripts/deploy.sh main`.
+
+4. **Ana sayfa / blog içerik geçişi (tek seferlik):** Eski `Content` kayıtlarında `status` alanı yoktur; geçiş çalışana kadar herkese açık blog listesi boş görünür.
+   ```bash
+   # Deploy ÖNCESİ: contents koleksiyonunun yedeği
+   docker compose -f compose.prod.yaml exec -T mongo mongodump --db=gdg_pau --collection=contents --archive --gzip > "contents_backup_$(date +%Y%m%d_%H%M%S).archive.gz"
+
+   # Deploy SONRASI: geçişi çalıştırın (tekrar çalıştırılabilir; çıktı: "[migrate] N içerik yeni şekle çevrildi.")
+   docker compose -f compose.prod.yaml exec backend npm run migrate:content
+   ```
+   Sonra birkaç kaydı kontrol edin: yüklenen kapakların URL'si `/uploads/...` göreli yoluna dönmüş olmalı, eski duyurular `/blog` listesinde görünmeli. Geçiş yalnız `description` alanını siler (metin `body`'ye kopyalanır); sorun olursa yedek `mongorestore` ile geri yüklenir.
+
+5. **Proje yükleme servisi (ayrı proje):** Servisin `PANEL_URL` değeri `https://gdgocpamukkale.com/hackathon/basvurum` olarak güncellenip servis yeniden başlatılmalıdır (eski `/basvurum` yolu artık `/hackathon/` altındadır).
 
 ---
 

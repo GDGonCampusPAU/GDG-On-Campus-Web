@@ -157,6 +157,11 @@ test('teamRank tam eşleşme ve büyük/küçük harf duyarsız lead', () => {
   assert.equal(teamRank('project&event team LEAD'), 2);
   assert.equal(teamRank('Software Team Member'), 3);
   assert.equal(teamRank(''), 3);
+  assert.equal(teamRank('ORGANIZER'), 0);
+  assert.equal(teamRank(' organizer '), 0);
+  assert.equal(teamRank('co-organizer'), 1);
+  assert.equal(teamRank('Co-ORGANIZER'), 1);
+  assert.equal(teamRank('Organizer Assistant'), 3); // tam eşleşme: yalnız harf boyu duyarsız
 });
 
 test('orderTeam rank sırasına dizer, order 0..n-1', () => {

@@ -228,7 +228,18 @@ test('ekip: çıkan üye silinir, rolü değişen tek kayıt kalır', async () =
   assert.equal(await BevyTeamMember.countDocuments(), TEAM.length - 1);
 });
 
+// Sahte yanıt: sonraki sayfa bağlantısı başka bir sunucuya işaret eder.
+const spoofNext = bevy => {
+  const original = bevy.fetch;
+  bevy.fetch = async (...args) => {
+    const response = await original(...args);
+    if (!new URL(args[0]).pathname.startsWith('/api/')) return response;
+    return Response.json({ ...(await response.json()), links: { next: 'http://169.254.169.254/api/event_slim/for_chapter/3395/?page=2' } });
+  };
+};
+
 const failures = {
+  'links.next başka bir sunucuya işaret ediyor': spoofNext,
   'etkinlik uç noktası HTTP 500': bevy => { bevy.eventsStatus = 500; },
   'chapter sayfası HTTP 500': bevy => { bevy.chapterStatus = 500; },
   'chapter HTML chapterTeam içermiyor': bevy => { bevy.chapterHtml = () => '<html><script id="__NEXT_DATA__">{"props":{}}</script></html>'; },
@@ -267,6 +278,15 @@ for (const [name, breakBevy] of Object.entries(failures)) {
     assert.ok(status.lastAttemptAt > stateBefore.lastAttemptAt);
   });
 }
+
+test('links.next başka bir origin\'e işaret ederse o adrese istek atılmaz', async () => {
+  const bevy = makeBevy();
+  spoofNext(bevy);
+  await assert.rejects(runSync({ fetchImpl: bevy.fetch }), /beklenmeyen bir sunucu/);
+  assert.ok(bevy.calls.length > 0);
+  assert.ok(bevy.calls.every(call => new URL(call.url).origin === 'https://gdg.community.dev'));
+  assert.equal(await BevyEvent.countDocuments(), 0);
+});
 
 test('hata ilk sync\'te: kayıt yok, lastSuccessAt boş; sonraki başarı lastError temizler', async () => {
   const bevy = makeBevy();

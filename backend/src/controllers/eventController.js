@@ -71,6 +71,7 @@ const getTeam = async (req, res, next) => {
 
 const INVALID = Symbol('invalid');
 const text = max => value => (typeof value === 'string' && value.length <= max ? value : INVALID);
+const trimmed = max => value => { const clean = text(max)(value); return clean === INVALID ? clean : clean.trim(); }; // boşluk-yalnız metin kartı boş bırakmasın
 const flag = value => (typeof value === 'boolean' ? value : INVALID);
 const isWebUrl = value => {
   if (!value || value.length > 2000) return false;
@@ -88,7 +89,7 @@ const links = value => {
   return clean;
 };
 // Yalnızca yerel alanlar düzenlenebilir; Bevy'den gelenler senkronda ezilir.
-const PATCH_RULES = { recapBody: text(20000), links, isFeatured: flag, hidden: flag, descriptionShortOverride: text(300) };
+const PATCH_RULES = { recapBody: text(20000), links, isFeatured: flag, hidden: flag, descriptionShortOverride: trimmed(300) };
 
 /** @desc PATCH /api/v1/events/:id — ORGANIZER/ADMIN */
 const updateEvent = async (req, res, next) => {
@@ -114,9 +115,9 @@ const addGalleryImages = async (req, res, next) => {
   let images = [];
   try {
     if (files.length === 0) throw httpError(400, 'En az bir fotoğraf yüklenmelidir.');
-    const event = await BevyEvent.findById(req.params.id).select('title').lean();
+    const event = await BevyEvent.findById(req.params.id).select('title gallery').lean();
     if (!event) throw httpError(404, 'Etkinlik bulunamadı.');
-    images = await toGalleryImages(files, { altBase: event.title || 'Etkinlik' });
+    images = await toGalleryImages(files, { altBase: event.title || 'Etkinlik', start: event.gallery?.length ?? 0 });
     const updated = await BevyEvent.findByIdAndUpdate(event._id, { $push: { gallery: { $each: images } } }, { returnDocument: 'after' }).select('gallery').lean();
     if (!updated) throw httpError(404, 'Etkinlik bulunamadı.');
     res.json({ success: true, data: updated.gallery });
@@ -131,7 +132,7 @@ const deleteGalleryImage = async (req, res, next) => {
   try {
     const { id, imageId } = req.params;
     const before = await BevyEvent.findOneAndUpdate({ _id: id, 'gallery._id': imageId }, { $pull: { gallery: { _id: imageId } } }, { returnDocument: 'before' }).select('gallery').lean();
-    const image = before?.gallery.find(item => String(item._id) === imageId);
+    const image = before?.gallery.find(item => item._id.equals(imageId));
     if (!image) throw httpError(404, 'Fotoğraf bulunamadı.');
     await removeGalleryImage(image);
     res.json({ success: true, data: before.gallery.filter(item => item !== image) });

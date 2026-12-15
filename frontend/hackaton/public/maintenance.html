@@ -540,7 +540,7 @@
       fetch('/hackathon/', { method: 'HEAD', cache: 'no-store' })
         .then(function (response) {
           if (!response.ok) return
-          if (location.pathname === '/maintenance.html') location.replace('/hackathon/')
+          if (/maintenance\.html$/.test(location.pathname)) location.replace('/hackathon/')
           else location.reload()
         })
         .catch(function () { /* nothing is listening right now; keep waiting */ })
