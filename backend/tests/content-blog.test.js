@@ -224,6 +224,14 @@ test('migrateContent converts old-shaped documents, is idempotent and leaves new
   assert.equal((await raw(sameTitleId)).slug, 'duyuru-2');
   assert.deepEqual(await raw(current._id), currentBefore);
 
+  const backup = Content.db.collection('contents_premigration');
+  const originalEvent = await backup.findOne({ _id: eventId });
+  assert.equal(originalEvent.description, 'Etkinlik **açıklaması**');
+  assert.equal(originalEvent.type, 'EVENT');
+  assert.equal(originalEvent.coverImageUrl, 'http://localhost:5000/uploads/public/event.png');
+  assert.equal(await backup.countDocuments({ _id: { $in: [eventId, announcementId, absoluteId, sameTitleId] } }), 4);
+  assert.equal(await backup.findOne({ _id: current._id }), null);
+
   const snapshot = await Content.collection.find({}).sort({ _id: 1 }).toArray();
   assert.deepEqual(await migrateContent(), { converted: 0 });
   assert.deepEqual(await Content.collection.find({}).sort({ _id: 1 }).toArray(), snapshot);

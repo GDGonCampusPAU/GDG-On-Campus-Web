@@ -188,15 +188,7 @@ Proje iki katmanlı test mimarisiyle %100 oranında doğrulanmıştır:
    - Sunucu yalnız kök `.env` içindeki `DEPLOY_BRANCH` dalını kabul eder (şu an `main`; 17 Kasım 2026'da `dev`'den geçildi). Dalı değiştirmek için: [`check.yml`](../.github/workflows/check.yml) içinde `DEPLOY_BRANCH` ve `deploy` job'unun `if` koşulundaki dal adı, sunucuda `/root/gdg-web/.env` içinde `DEPLOY_BRANCH`.
    - Elle deploy (sunucuda): `/root/gdg-web/scripts/deploy.sh main`.
 
-4. **Ana sayfa / blog içerik geçişi (tek seferlik):** Eski `Content` kayıtlarında `status` alanı yoktur; geçiş çalışana kadar herkese açık blog listesi boş görünür.
-   ```bash
-   # Deploy ÖNCESİ: contents koleksiyonunun yedeği
-   docker compose -f compose.prod.yaml exec -T mongo mongodump --db=gdg_pau --collection=contents --archive --gzip > "contents_backup_$(date +%Y%m%d_%H%M%S).archive.gz"
-
-   # Deploy SONRASI: geçişi çalıştırın (tekrar çalıştırılabilir; çıktı: "[migrate] N içerik yeni şekle çevrildi.")
-   docker compose -f compose.prod.yaml exec backend npm run migrate:content
-   ```
-   Sonra birkaç kaydı kontrol edin: yüklenen kapakların URL'si `/uploads/...` göreli yoluna dönmüş olmalı, eski duyurular `/blog` listesinde görünmeli. Geçiş yalnız `description` alanını siler (metin `body`'ye kopyalanır); sorun olursa yedek `mongorestore` ile geri yüklenir.
+4. **Ana sayfa / blog içerik geçişi (otomatik):** Eski `Content` kayıtları (`status` alanı olmayanlar) backend her açıldığında yeni şekle çevrilir; elle bir şey çalıştırmak gerekmez. Yalnız eski şekildeki kayıtlara dokunulur, sonraki açılışlarda iş yapmaz. Her kaydın orijinali önce `contents_premigration` koleksiyonuna kopyalanır. Deploy sonrası backend logunda `[migrate] N içerik yeni şekle çevrildi` satırı görülür; `/blog` listesinde eski duyurular görünmeli. Eski `EVENT` kayıtları taslak olur, yayınlanacaksa panelden yayına alınır. Sorun olursa orijinaller `contents_premigration`'dan geri kopyalanabilir. Elle çalıştırmak için: `docker compose -f compose.prod.yaml exec backend npm run migrate:content`.
 
 5. **Proje yükleme servisi (ayrı proje):** Servisin `PANEL_URL` değeri `https://gdgocpamukkale.com/hackathon/basvurum` olarak güncellenip servis yeniden başlatılmalıdır (eski `/basvurum` yolu artık `/hackathon/` altındadır).
 
